@@ -763,6 +763,7 @@ function newRace(state, api) {
   state.seen = state.board.map((sq) => sq.kind === 'start' || sq.kind === 'finish');
   state.bench = {}; // playerId -> games left to sit out
   state.danger = false; // the crowd is on a Danger Zone: the next game is for keeps
+  state.streak = 0; // games Mike has won in a row
   startRound(state, api);
 }
 
@@ -879,6 +880,8 @@ function settle(state, api) {
     if (out.winner === 'crowd' && !crowdOnline(state, api).length) out.winner = 'one';
     out.notes = [...out.notes, a === b ? 'Tie! A coin flip decides who rolls.' : 'Tie! It goes to whoever is behind.'];
   }
+  // Mike's winning streak (a tie handed to either side doesn't count). Three in a row stops the game.
+  if (!tie) state.streak = out.winner === 'one' ? state.streak + 1 : 0;
   // The bench: everyone already on it is one game closer to coming back. Then, if the crowd was
   // standing on a Danger Zone and just lost, one of them (never the last one) sits out 2 games.
   for (const id of Object.keys(state.bench)) if (--state.bench[id] <= 0) delete state.bench[id];
@@ -969,7 +972,16 @@ function afterMove(state, api) {
   }
   // The square the mover ended up on picks the next game.
   const sq = state.board[state.pos[r.move.side]];
-  startRound(state, api, sq.kind === 'game' ? sq.id : null);
+  const next = sq.kind === 'game' ? sq.id : null;
+  // Mike has won three in a row: time out. The crowd has to say something nice to each other,
+  // and nothing moves until Mike confirms they did.
+  if (state.streak >= 3) {
+    state.streak = 0;
+    state.queued = next;
+    state.phase = 'nice';
+    return;
+  }
+  startRound(state, api, next);
 }
 
 // Whoever is "Mike". Mid-race, a new Mike means a new race; before the start it just fills the spot.
@@ -997,7 +1009,7 @@ module.exports = {
   timing: { INTRO_MS, ROLL_MS, MOVED_MS, DRAW_MS, GRACE_MS },
 
   init(api) {
-    const state = { phase: 'lobby', oneId: null, settings: { length: DEFAULT_LENGTH }, raceNo: 0, roundNo: 0, round: null, board: null, pos: { one: 0, crowd: 0 }, wins: { one: 0, crowd: 0, draw: 0 }, mvp: {}, winner: null, lastGame: null, queued: null, started: false, seen: [], bench: {}, danger: false };
+    const state = { phase: 'lobby', oneId: null, settings: { length: DEFAULT_LENGTH }, raceNo: 0, roundNo: 0, round: null, board: null, pos: { one: 0, crowd: 0 }, wins: { one: 0, crowd: 0, draw: 0 }, mvp: {}, winner: null, lastGame: null, queued: null, started: false, seen: [], bench: {}, danger: false, streak: 0 };
     // Everyone gathers in the lobby: one player claims Mike, the rest are the crowd.
     return state;
   },
@@ -1062,6 +1074,10 @@ module.exports = {
       case 'next':
         if (state.phase === 'moved' && (isOne || player.id === r.outcome.rollerId)) return afterMove(state, api);
         return;
+      case 'niceDone': // Mike confirms the crowd said something nice to each other
+        if (state.phase !== 'nice') return;
+        if (!isOne) throw new Error(`Only ${theOne(state, api).name} can say you were nice enough`);
+        return startRound(state, api);
       case 'again': // anyone can kick off the rematch
         if (state.phase !== 'over') return;
         return newRace(state, api);
@@ -1089,6 +1105,7 @@ module.exports = {
         if (state.phase === 'play') return stageDone(state, api);
         if (state.phase === 'result') return r.outcome.rollerId ? roll(state, api) : startRound(state, api);
         if (state.phase === 'moved') return afterMove(state, api);
+        if (state.phase === 'nice') return startRound(state, api);
         return;
       case 'skip': // a different game, nobody moves
         if (!['intro', 'play'].includes(state.phase)) throw new Error('Nothing to skip right now');

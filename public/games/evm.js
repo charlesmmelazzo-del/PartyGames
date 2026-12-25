@@ -716,6 +716,11 @@ window.GameViews = window.GameViews || {};
         <p>Games won: 👑 ${v.wins.one} · 👥 ${v.wins.crowd} · draws ${v.wins.draw}</p></div>
         <button class="evm-btn big go" ${sendAttr('player', 'again')}>Rematch!</button>`;
     }
+    if (v.phase === 'nice')
+      return `${track(v)}<div class="evm-nice"><div class="big">🥰</div><h2>Time out!</h2>
+        ${v.side === 'one'
+          ? `<p>You won 3 in a row. Everyone in the crowd has to say something nice to each other. Don't let them off easy.</p><button class="evm-btn big go" ${sendAttr('player', 'niceDone')}>✅ They were nice. Carry on!</button>`
+          : `<p>${esc(oneName(v))} won 3 in a row. Say something nice to someone else in the crowd. Out loud. The game waits until ${esc(oneName(v))} says you were nice enough.</p>`}</div>`;
     const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
     if (v.phase === 'intro')
       return `${track(v)}${head}<div class="evm-card intro"><div class="huge-ico">${r.game.icon}</div><p>${esc(r.game.goal)}</p><div class="evm-ready">Starts in <span data-until="${r.playAt}"></span></div></div>`;
@@ -786,6 +791,10 @@ window.GameViews = window.GameViews || {};
         <p>Games won: 👑 ${v.wins.one} · 👥 ${v.wins.crowd} · draws ${v.wins.draw}</p>
         ${v.mvps && v.mvps.length ? `<p>Crowd heroes: ${v.mvps.map((m) => `${esc(m.name)} (${m.n})`).join(' · ')}</p>` : ''}
         ${host ? `<button class="evm-btn big go" ${sendAttr('host', 'newRace')}>Rematch!</button>` : '<p>Tap Rematch on any phone.</p>'}</div>`;
+    if (v.phase === 'nice')
+      return `<div class="evm-nice"><div class="big">🥰</div><h2>Time out! ${esc(oneName(v))} won 3 in a row.</h2>
+        <p>Everyone in the crowd has to say something nice to each other. Out loud.</p>
+        <p class="small">The game doesn't go on until ${esc(oneName(v))} taps the button on their phone to confirm you did.</p></div>`;
     const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
     if (v.phase === 'intro') return `${head}<div class="evm-card intro"><div class="huge-ico">${r.game.icon}</div><p>${esc(r.game.goal)}</p><div class="evm-ready">Starts in <span data-until="${r.playAt}"></span></div></div>`;
     if (v.phase === 'play') return `${head}<div class="evm-card">${tvPrompt(v, ctx)}${['sketch'].includes(r.game.id) ? '' : `<div class="evm-in">${r.oneUp ? `${r.oneIn ? '👑 ✅' : '👑 …'} &nbsp; ` : ''}${r.of - (r.oneUp ? 1 : 0) > 0 ? `👥 ${r.in - (r.oneIn ? 1 : 0)} of ${r.of - (r.oneUp ? 1 : 0)} in` : ''}</div>`}</div>`;

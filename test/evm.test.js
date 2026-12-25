@@ -260,3 +260,25 @@ test('squares are face down until landed on; a Danger Zone benches one of the cr
   assert.strictEqual(t.view(benched[0]).benched, 0, 'back after 2 games');
   t.room.clearTimers();
 });
+
+test('Mike wins 3 in a row: the game stops until Mike confirms the crowd was nice to each other', () => {
+  const t = setup(2, () => 0.01); // every roll is a 1
+  t.begin();
+  t.s().board = t.s().board.map((q, i) => (i === 0 || i === 30 ? q : { kind: 'game', id: 'rps', name: 'x', icon: 'x' }));
+  const mikeWins = () => {
+    t.play('tug');
+    t.act(t.mike, 'entry', { v: 99 });
+    for (const p of t.crowd) t.act(p, 'entry', { v: 1 });
+    t.host('roll');
+    t.host('next');
+  };
+  mikeWins();
+  mikeWins();
+  assert.strictEqual(t.s().phase, 'intro');
+  mikeWins();
+  assert.strictEqual(t.s().phase, 'nice');
+  assert.throws(() => t.act(t.crowd[0], 'niceDone'), /Only Mike/);
+  t.act(t.mike, 'niceDone');
+  assert.deepStrictEqual([t.s().phase, t.s().round.game, t.s().streak], ['intro', 'rps', 0]);
+  t.room.clearTimers();
+});
