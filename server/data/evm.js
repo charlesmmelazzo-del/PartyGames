@@ -227,3 +227,31 @@ const CATEGORY_LETTERS = 'ABCDEFGHIJKLMNOPRSTW';
 
 module.exports.CATEGORIES = CATEGORIES;
 module.exports.CATEGORY_LETTERS = CATEGORY_LETTERS;
+
+// Survey Says: the crowd IS the survey. Short prompts with lots of common answers.
+const SURVEY_PROMPTS = [
+  'Name a pizza topping', 'Name something you bring to the beach', 'Name a reason to call in sick', 'Name a board game', 'Name something in a junk drawer',
+  'Name a classic cocktail', 'Name a fast food chain', 'Name something people are afraid of', 'Name a Christmas movie', 'Name a Disney movie',
+  'Name a breakfast cereal', 'Name a superhero', 'Name something you do before bed', 'Name a fruit', 'Name a dog breed', 'Name a candy bar',
+  'Name a sport with a ball', 'Name a US state that is hot', 'Name something you find in a garage', 'Name a reason people are late',
+  'Name an ice cream flavor', 'Name a famous Michael', 'Name a thing you lose all the time', 'Name a sitcom', 'Name a job kids want to have',
+  'Name something you put on a burger', 'Name a musical instrument', 'Name a city in Italy', 'Name a karaoke song', 'Name something that is yellow',
+  'Name a type of whiskey', 'Name a card game', 'Name a vegetable kids hate', 'Name something you take camping', 'Name a chore everyone hates',
+  'Name a famous band', 'Name something in a first aid kit', 'Name a zoo animal', 'Name a thing people collect', 'Name a pasta shape',
+  'Name a bar snack', 'Name a wedding song', 'Name a brand of car', 'Name a holiday', 'Name a movie everybody has seen', 'Name a kitchen appliance',
+  'Name something you do on a snow day', 'Name a Chicago thing', 'Name a kind of pie', 'Name a word people yell at a game',
+];
+
+// Word of the Day: common five-letter words.
+const FIVE_LETTER_WORDS = `
+  apple beach bread chair cloud dance dream earth field flame glass grape green heart horse house juice laugh lemon light
+  money month music night ocean party peach phone piano pizza plant queen radio river robot salad shirt smile snack snake
+  space spoon stone storm sugar table tiger toast train truck water whale wheel world young zebra angel brick candy chalk
+  cream crown drink eagle fairy fruit ghost globe honey jelly knife lucky magic mango melon mouse movie nurse onion paint
+  panda pearl pilot plate pride punch quiet rainy shark sheep shoes skate sleep sport steak sweet tooth tower uncle video
+`
+  .split(/\s+/)
+  .filter(Boolean);
+
+module.exports.SURVEY_PROMPTS = SURVEY_PROMPTS;
+module.exports.FIVE_LETTER_WORDS = FIVE_LETTER_WORDS;

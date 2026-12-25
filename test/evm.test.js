@@ -80,6 +80,7 @@ test('every mini-game settles with random entries from both sides', () => {
     ({
       trivia: { v: 1 }, mind: { v: 0 }, read: { v: 1 }, hide: { v: 2 }, trap: { v: role === 'one' ? [0, 3] : 1 }, rps: { v: 'rock' },
       guess: { text: '1,950' }, count: { text: '30' }, tug: { v: 40 }, draw: { v: 310 }, memory: { v: 5 }, scramble: { text: r.secret.word },
+      feud: { text: 'something' }, survey: { text: role === 'one' ? 'pizza' : 'pizzas' }, hangman: { v: role === 'one' ? 1 : 3 }, wordle: { v: role === 'one' ? 5 : 3 },
       hunt: { v: ['cat', 'zzzz'] }, never: { v: 1 }, cats: { v: r.pub.cats ? r.pub.cats.map(() => `${r.pub.letter}${role}`) : [] },
     })[game];
   for (const game of Object.keys(evm.mini)) {
@@ -173,6 +174,8 @@ test('special squares and the finish line', () => {
 test('content: clean shapes, no repeats, scramble words have one answer', () => {
   for (const pair of DATA.THIS_OR_THAT) assert.ok(pair.length === 2 && pair[0] !== pair[1]);
   for (const w of DATA.WOULD_YOU_RATHER) assert.ok(w.length === 3 && w[1] !== w[2]);
+  for (const w of DATA.FIVE_LETTER_WORDS) assert.ok(/^[a-z]{5}$/.test(w), w);
+  assert.strictEqual(new Set(DATA.FIVE_LETTER_WORDS).size, DATA.FIVE_LETTER_WORDS.length);
   assert.ok(DATA.NEVER_HAVE_I.length >= 40 && DATA.CATEGORIES.length >= 40);
   for (const [q, a] of DATA.NUMBERS) assert.ok(q.endsWith('?') && Number.isInteger(a) && a > 0, q);
   for (const list of [DATA.THIS_OR_THAT.map(String), DATA.WOULD_YOU_RATHER.map(String), DATA.NUMBERS.map((n) => n[0]), DATA.SCRAMBLE_WORDS]) assert.strictEqual(new Set(list).size, list.length);
@@ -199,5 +202,61 @@ test('categories: Mike only scores answers the crowd did not also write; never h
   const grid = t.s().round.pub.grid.toLowerCase();
   t.act(t.mike, 'entry', { v: ['zzzzzz', grid.slice(0, 3)] });
   assert.ok(t.s().round.entries[t.mike.id].v.score <= 1, 'made-up words score nothing');
+  t.room.clearTimers();
+});
+
+test('top answers: popular answers score; survey says: Mike has to match the crowd', () => {
+  const t = setup(3);
+  t.begin();
+  t.play('feud');
+  const board = t.s().round.secret.answers;
+  t.act(t.mike, 'entry', { text: board[0][0].split('/')[0] });
+  for (const p of t.crowd) t.act(p, 'entry', { text: 'qqqq zzzz' });
+  assert.strictEqual(t.s().round.entries[t.mike.id].v.points, board[0][1]);
+  assert.strictEqual(t.s().round.outcome.winner, 'one');
+  t.play('survey');
+  t.act(t.mike, 'entry', { text: 'Pepperoni' });
+  ['pepperoni', 'peperoni', 'mushrooms'].forEach((text, i) => t.act(t.crowd[i], 'entry', { text }));
+  assert.strictEqual(t.s().round.outcome.winner, 'one');
+  t.play('survey');
+  t.act(t.mike, 'entry', { text: 'olives' });
+  ['pepperoni', 'pepperoni', 'olives'].forEach((text, i) => t.act(t.crowd[i], 'entry', { text }));
+  assert.strictEqual(t.s().round.outcome.winner, 'crowd');
+  t.room.clearTimers();
+});
+
+test('squares are face down until landed on; a Danger Zone benches one of the crowd if they lose', () => {
+  const t = setup(3, () => 0.5); // every roll is a 4
+  t.begin();
+  assert.ok(t.view().board.slice(1, -1).every((q) => q.kind === 'hidden'), 'nobody can peek');
+  const plain = { kind: 'game', id: 'rps', name: 'x', icon: 'x' };
+  t.s().board = t.s().board.map((q, i) => (i === 0 || i === 30 ? q : plain));
+  t.s().board[4] = { kind: 'special', id: 'danger', name: 'Danger Zone', icon: '☠️' };
+  const win = (side) => {
+    t.play('tug');
+    t.act(t.mike, 'entry', { v: side === 'one' ? 99 : 1 });
+    for (const p of t.crowd) if (!t.s().bench[p.id]) t.act(p, 'entry', { v: 50 });
+    if (t.s().phase === 'play') t.host('next');
+    t.host('roll');
+  };
+  win('one'); // Mike lands on the Danger Zone: nothing happens
+  assert.strictEqual(t.view().board[4].id, 'danger', 'landing reveals the square');
+  assert.strictEqual(t.s().danger, false);
+  win('crowd'); // the crowd lands on it
+  assert.strictEqual(t.s().danger, true);
+  t.play('tug');
+  t.act(t.mike, 'entry', { v: 99 });
+  for (const p of t.crowd) t.act(p, 'entry', { v: 1 });
+  const benched = t.crowd.filter((p) => t.s().bench[p.id]);
+  assert.strictEqual(benched.length, 1, 'one of the crowd sits out');
+  assert.strictEqual(t.view(benched[0]).benched, 2);
+  t.host('roll');
+  t.play('rps');
+  assert.throws(() => t.act(benched[0], 'entry', { v: 'rock' }), /bench/);
+  t.host('next');
+  t.host('next');
+  t.play('rps');
+  t.host('next');
+  assert.strictEqual(t.view(benched[0]).benched, 0, 'back after 2 games');
   t.room.clearTimers();
 });

@@ -710,3 +710,37 @@ html:has(body.evm) { background: #b7f0a0; }
 .evm-right #evm-canvas-slot { max-width: 24vw; }
 .evm-right .evm-grid.tvgrid { max-width: 20vw; } .evm-right .evm-grid .tile { font-size: 3vw; }
 .evm-right .evm-letter { width: 9vw; height: 9vw; font-size: 6vw; } .evm-right .evm-catlist span { font-size: 1.5vw; } .evm-right .evm-feed span { font-size: 1.3vw; }
+
+/* Hangman, Word of the Day */
+.evm-keys { margin-top: 10px; }
+.evm-keys > div { display: flex; justify-content: center; gap: 4px; margin: 5px 0; }
+.evm-keys .key { flex: 1; max-width: 36px; height: 46px; padding: 0; font-family: inherit; font-weight: 700; font-size: 1rem; color: var(--ink); background: #fffdf5; border: 2.5px solid var(--ink); border-radius: 9px; box-shadow: 0 3px 0 var(--ink); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.evm-keys .key.wide { max-width: 54px; flex: 1.6; background: #ffd23f; }
+.evm-keys .key.hit { background: #38d66b; } .evm-keys .key.near { background: #ffd23f; } .evm-keys .key.miss { background: #a7a3bd; box-shadow: 0 1px 0 var(--ink); transform: translateY(2px); }
+.evm-hang { text-align: center; font-size: 2.3rem; font-weight: 700; letter-spacing: 0.06em; margin: 14px 0; }
+.evm-lives { text-align: center; font-size: 1.6rem; margin-top: 10px; }
+.evm-wgrid { display: grid; gap: 5px; justify-content: center; margin-top: 10px; }
+.wrow { display: grid; grid-template-columns: repeat(5, 46px); gap: 5px; }
+.wrow i { height: 46px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 1.5rem; background: #fffdf5; border: 3px solid var(--ink); border-radius: 10px; }
+.wrow i.yes { background: #38d66b; } .wrow i.near { background: #ffd23f; } .wrow i.no { background: #a7a3bd; }
+
+/* the winding board, shown between rounds */
+.evm-mapwrap { position: relative; margin-top: 1vw; background: linear-gradient(#c8f7c5, #9be7a0); border: 5px solid var(--ink); border-radius: 30px; box-shadow: 0 8px 0 var(--ink); padding: 0.6vw; }
+.evm-map { display: block; width: 100%; max-height: 74vh; }
+.evm-map .sq.lit rect { stroke: #fff; stroke-width: 10; }
+.evm-map .sq.open.lit { animation: evm-flip 0.7s ease-out; transform-box: fill-box; transform-origin: center; }
+.evm-map .tok.hop { animation: evm-hop 0.6s ease-out 3; }
+@keyframes evm-flip { from { opacity: 0.2; } 60% { opacity: 1; } }
+@keyframes evm-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-40px); } }
+.evm-overlay { position: absolute; right: 1.2vw; bottom: 1.2vw; width: 26vw; }
+.evm-overlay .evm-move { margin: 0; } .evm-overlay .evm-die { font-size: 8vw; } .evm-overlay .head { font-size: 1.9vw; } .evm-overlay .fx { font-size: 1.4vw; }
+.evm-overlay p { background: var(--ink); color: #fff; border-radius: 99px; font-weight: 700; margin-top: 0.6vw; }
+.evm-tv .evm-main { grid-template-columns: 1fr; }
+.evm-tv .evm-right { max-width: 70vw; margin: 0 auto; width: 100%; }
+.evm-danger { background: #1b1638; color: #ffd23f; font-weight: 700; text-align: center; border-radius: 16px; padding: 0.6vw; margin-bottom: 0.8vw; font-size: 1.6vw; }
+.mobber.benched { opacity: 0.45; filter: grayscale(1); }
+@media (max-width: 700px) { .evm-overlay { position: static; width: auto; } .evm-danger { font-size: 14px; } }
+
+.evm-mapwrap { display: grid; grid-template-columns: 1fr 23vw; gap: 1vw; align-items: center; }
+.evm-overlay { position: static; width: auto; }
+@media (max-width: 700px) { .evm-mapwrap { grid-template-columns: 1fr; } }

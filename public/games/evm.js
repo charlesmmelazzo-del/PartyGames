@@ -133,24 +133,61 @@ window.GameViews = window.GameViews || {};
 
   // ---------- the board ----------
 
-  // A winding path: left to right, then right to left on the next row.
-  function board(v, cols) {
+  // The board: a long winding candy road. Squares are face down ("?") until someone lands on them.
+  const CANDY = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#1982c4', '#b266ff'];
+  const SWEETS = ['🍭', '🍬', '🍩', '🧁', '🍪', '🍫', '🌈', '🍦'];
+  function board(v) {
     const b = v.board;
     if (!b) return '';
-    const cells = b
+    const W = 1600;
+    const cols = 7;
+    const rows = Math.ceil(b.length / cols);
+    const dy = 150;
+    const H = rows * dy + 110;
+    const at = (i) => {
+      const row = Math.floor(i / cols);
+      const k = i % cols;
+      const col = row % 2 ? cols - 1 - k : k;
+      return [130 + col * ((W - 260) / (cols - 1)), 150 + row * dy + Math.sin(col * 1.1 + row * 2) * 34];
+    };
+    const pts = b.map((_, i) => at(i));
+    // A smooth road through every square (each bend swings wide, like a real board).
+    let road = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      const turn = Math.floor((i - 1) / cols) !== Math.floor(i / cols);
+      const bulge = turn ? (Math.floor(i / cols) % 2 ? 110 : -110) : 0;
+      road += ` Q${(x0 + x1) / 2 + bulge},${(y0 + y1) / 2 + (turn ? 0 : 26 * (i % 2 ? 1 : -1))} ${x1},${y1}`;
+    }
+    const move = v.round && v.round.move;
+    const tiles = b
       .map((sq, i) => {
-        const row = Math.floor(i / cols);
-        const col = row % 2 ? cols - 1 - (i % cols) : i % cols;
-        const here = ['one', 'crowd'].filter((s) => v.pos[s] === i);
-        const move = v.round && v.round.move;
-        const lit = v.phase === 'moved' && move && (i === move.to || i === move.landed) ? 'lit' : '';
-        return `<div class="evm-sq ${sq.kind} ${sq.kind === 'special' ? sq.id : ''} ${lit}" style="grid-row:${row + 1};grid-column:${col + 1}" title="${sq.name}">
-          <span class="ico">${sq.icon}</span><span class="num">${i || ''}</span>
-          ${here.length ? `<span class="tokens">${here.map((s) => `<span class="tok ${s}">${s === 'one' ? '👑' : '👥'}</span>`).join('')}</span>` : ''}
-        </div>`;
+        const [x, y] = pts[i];
+        const hidden = sq.kind === 'hidden';
+        const lit = v.phase === 'moved' && move && (i === move.to || i === move.landed);
+        const fill = hidden ? CANDY[i % CANDY.length] : sq.kind === 'special' ? '#fff2a8' : '#fffdf5';
+        return `<g class="sq ${lit ? 'lit' : ''} ${hidden ? '' : 'open'}" transform="translate(${x} ${y}) rotate(${((i * 37) % 13) - 6})">
+          <rect x="-44" y="-44" width="88" height="88" rx="22" fill="${fill}" stroke="#1b1638" stroke-width="6"/>
+          <text y="${hidden ? 17 : 16}" text-anchor="middle" font-size="${hidden ? 50 : 46}" ${hidden ? 'fill="#fff" font-weight="700" stroke="#1b1638" stroke-width="2"' : ''}>${hidden ? '?' : sq.icon}</text>
+          ${i && i < b.length - 1 ? `<text y="-50" text-anchor="middle" font-size="18" font-weight="700" fill="#1b1638">${i}</text>` : ''}
+        </g>`;
       })
       .join('');
-    return `<div class="evm-board" style="--cols:${cols}">${cells}</div>`;
+    const sweets = Array.from({ length: rows - 1 }, (_, r) => [0, 1, 2, 3].map((k) => `<text x="${250 + k * 380 + (r % 2) * 150}" y="${150 + r * dy + 92}" font-size="40" opacity="0.85">${SWEETS[(r * 4 + k) % SWEETS.length]}</text>`).join('')).join('');
+    const both = v.pos.one === v.pos.crowd;
+    const token = (side, emoji) => {
+      const [x, y] = pts[Math.min(b.length - 1, v.pos[side])];
+      const dx = both ? (side === 'one' ? -30 : 30) : 0;
+      const moved = v.phase === 'moved' && move && move.side === side;
+      return `<g transform="translate(${x + dx} ${y - 62})"><g class="tok ${moved ? 'hop' : ''}"><circle r="34" fill="${v.colors[side]}" stroke="#1b1638" stroke-width="6"/><text y="14" text-anchor="middle" font-size="38">${emoji}</text></g></g>`;
+    };
+    return `<svg class="evm-map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+      <path d="${road}" fill="none" stroke="#1b1638" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${road}" fill="none" stroke="#ffd9ec" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${road}" fill="none" stroke="#ff8fc7" stroke-width="52" stroke-dasharray="26 34" stroke-linecap="butt" opacity="0.7"/>
+      ${sweets}${tiles}${token('crowd', '👥')}${token('one', '👑')}
+    </svg>`;
   }
 
   // Two progress bars: a quick read of the race for the phone.
@@ -174,7 +211,7 @@ window.GameViews = window.GameViews || {};
       </div>
       <div class="evm-vs">VS</div>
       <div class="evm-mob">
-        ${others.map((c) => `<div class="mobber ${c.connected ? '' : 'away'}">${crowd(c.avatar, per)}<div class="tag">${esc(c.name)}</div></div>`).join('') || '<div class="tag">Nobody yet. Grab your phones!</div>'}
+        ${others.map((c) => `<div class="mobber ${c.connected ? '' : 'away'} ${c.bench ? 'benched' : ''}">${crowd(c.avatar, per)}<div class="tag">${c.bench ? `🪑 ${c.bench} · ` : ''}${esc(c.name)}</div></div>`).join('') || '<div class="tag">Nobody yet. Grab your phones!</div>'}
       </div>
     </div>`;
   }
@@ -216,6 +253,13 @@ window.GameViews = window.GameViews || {};
         return `<div class="evm-q">${one ? 'Throw against everyone.' : `Throw against ${name}.`}</div><div class="evm-doors three">${RPS.map(([id, ico, label]) => `<button class="evm-opt door" ${sendAttr('player', 'entry', { v: id })}>${ico}<b>${label}</b></button>`).join('')}</div>`;
       case 'guess':
         return `<div class="evm-q">${esc(p.question)}</div>${numberBox(Lc, 'Your guess')}`;
+      case 'feud':
+      case 'survey': {
+        const id = `evm-in-${String(Lc.n).replace(':', '-')}`;
+        const feud = r.game.id === 'feud';
+        return `<div class="evm-q"><small>${feud ? 'We asked 100 people' : one ? 'What will most of them say?' : 'You are the survey'}</small>${esc(feud ? p.question : p.prompt)}</div>
+          <div class="evm-type"><input id="${id}" autocomplete="off" maxlength="40" placeholder="One answer"><button class="evm-btn" data-submit="${id}" data-action="entry">Lock in</button></div>`;
+      }
       case 'scramble': {
         const id = `evm-in-${String(Lc.n).replace(':', '-')}`;
         return `<div class="evm-q"><small>Unscramble it</small><span class="evm-letters">${esc(p.letters).split('').join(' ')}</span></div>
@@ -377,6 +421,12 @@ window.GameViews = window.GameViews || {};
     };
   }
 
+  // An on-screen keyboard, so letters can be colored and nobody's phone autocorrects.
+  const keyboard = (enter) =>
+    `<div class="evm-keys">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
+      .map((row, i) => `<div>${i === 2 && enter ? '<button class="key wide" data-k="ENTER">GO</button>' : ''}${[...row].map((c) => `<button class="key" data-k="${c}">${c}</button>`).join('')}${i === 2 && enter ? '<button class="key wide" data-k="DEL">⌫</button>' : ''}</div>`)
+      .join('')}</div>`;
+
   const STAGES = {
     tug(el, r, t) {
       const p = r.pub;
@@ -481,6 +531,87 @@ window.GameViews = window.GameViews || {};
       );
       const fuse = el.querySelector('#evm-fuse');
       if (fuse) fuse.style.width = `${Math.max(0, (100 * (endMs - t)) / (endMs - startMs))}%`;
+    },
+
+    // Hangman: the same word on every phone; count the misses.
+    hangman(el, r, t) {
+      const p = r.pub;
+      L.tried = L.tried || [];
+      const misses = () => L.tried.filter((c) => !p.word.includes(c)).length;
+      const solved = () => [...p.word].every((c) => L.tried.includes(c));
+      if (t >= p.playSeconds * 1000) return submit(solved() ? misses() : 7, solved() ? 'Solved!' : `Out of time. It was ${p.word}`);
+      const refresh = (root) => {
+        root.querySelector('#evm-hang').textContent = [...p.word].map((c) => (L.tried.includes(c) ? c : '_')).join(' ');
+        root.querySelector('#evm-lives').textContent = '❤️'.repeat(p.misses - misses()) + '🖤'.repeat(misses());
+        root.querySelectorAll('.key').forEach((k) => {
+          k.classList.toggle('hit', L.tried.includes(k.dataset.k) && p.word.includes(k.dataset.k));
+          k.classList.toggle('miss', L.tried.includes(k.dataset.k) && !p.word.includes(k.dataset.k));
+        });
+      };
+      paint(el, 'hang', `<div class="evm-lives" id="evm-lives"></div><div class="evm-hang" id="evm-hang"></div>${keyboard()}`, (root) => {
+        root.querySelectorAll('.key').forEach((k) =>
+          k.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            const c = k.dataset.k;
+            if (c.length !== 1 || L.tried.includes(c)) return;
+            L.tried.push(c);
+            refresh(root);
+            if (solved()) submit(misses(), `Solved with ${misses()} miss${misses() === 1 ? '' : 'es'}!`);
+            else if (misses() >= p.misses) submit(7, `Out! It was ${p.word}`);
+          }),
+        );
+        refresh(root);
+      });
+    },
+
+    // Word of the Day: six tries at a five-letter word, with green and yellow hints.
+    wordle(el, r, t) {
+      const p = r.pub;
+      L.rows = L.rows || [];
+      L.typing = L.typing || '';
+      if (t >= p.playSeconds * 1000) return submit(7, `Out of time. It was ${p.word}`);
+      const marks = (guess) => {
+        const out = Array(5).fill('no');
+        const left = [...p.word];
+        [...guess].forEach((c, i) => c === p.word[i] && ((out[i] = 'yes'), (left[i] = null)));
+        [...guess].forEach((c, i) => {
+          const at = out[i] === 'yes' ? -1 : left.indexOf(c);
+          if (at >= 0) ((out[i] = 'near'), (left[at] = null));
+        });
+        return out;
+      };
+      const refresh = (root) => {
+        const best = {};
+        const rows = Array.from({ length: p.tries }, (_, i) => {
+          const done = L.rows[i];
+          const text = done || (i === L.rows.length ? L.typing : '');
+          const m = done ? marks(done) : [];
+          if (done) [...done].forEach((c, k) => (best[c] = best[c] === 'yes' || m[k] === 'yes' ? 'yes' : best[c] === 'near' || m[k] === 'near' ? 'near' : 'no'));
+          return `<div class="wrow">${Array.from({ length: 5 }, (_, k) => `<i class="${m[k] || ''}">${text[k] || ''}</i>`).join('')}</div>`;
+        });
+        root.querySelector('#evm-wgrid').innerHTML = rows.join('');
+        root.querySelectorAll('.key').forEach((k) => (k.className = `key ${k.dataset.k.length > 1 ? 'wide' : ''} ${{ yes: 'hit', near: 'near', no: 'miss' }[best[k.dataset.k]] || ''}`));
+      };
+      paint(el, 'wordle', `<div class="evm-wgrid" id="evm-wgrid"></div>${keyboard(true)}`, (root) => {
+        root.querySelectorAll('.key').forEach((k) =>
+          k.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            const c = k.dataset.k;
+            if (c === 'DEL') L.typing = L.typing.slice(0, -1);
+            else if (c === 'ENTER') {
+              if (L.typing.length !== 5) return;
+              L.rows.push(L.typing);
+              const guess = L.typing;
+              L.typing = '';
+              refresh(root);
+              if (guess === p.word) return submit(L.rows.length, `Got it in ${L.rows.length}!`);
+              if (L.rows.length >= p.tries) return submit(7, `It was ${p.word}`);
+            } else if (L.typing.length < 5) L.typing += c;
+            refresh(root);
+          }),
+        );
+        refresh(root);
+      });
     },
 
     // Categories: five boxes; whatever is typed when time runs out is sent.
@@ -588,6 +719,8 @@ window.GameViews = window.GameViews || {};
     const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
     if (v.phase === 'intro')
       return `${track(v)}${head}<div class="evm-card intro"><div class="huge-ico">${r.game.icon}</div><p>${esc(r.game.goal)}</p><div class="evm-ready">Starts in <span data-until="${r.playAt}"></span></div></div>`;
+    if (v.benched && ['intro', 'play'].includes(v.phase))
+      return `${track(v)}${head}<div class="evm-locked"><div class="big">🪑</div><b>You're on the bench!</b><p>The crowd lost in the Danger Zone and you got picked. Back in ${v.benched === 1 ? 'after this game' : `${v.benched} games`}.</p></div>`;
     if (v.phase === 'play') return `${head}${(r.done || Lc.sent) && !(r.game.id === 'fool' && r.stage === 2) ? lockedIn(v, ctx) : simpleStage(v, ctx)}`;
     if (v.phase === 'result') {
       const o = r.outcome;
@@ -621,6 +754,10 @@ window.GameViews = window.GameViews || {};
         return `<div class="evm-q">${esc(p.question)}</div>`;
       case 'scramble':
         return `<div class="evm-q"><small>Unscramble it</small><span class="evm-letters">${esc(p.letters).split('').join(' ')}</span></div>`;
+      case 'feud':
+        return `<div class="evm-q"><small>We asked 100 people</small>${esc(p.question)}</div><p class="center">Type one answer. The more popular it is, the more points.</p>`;
+      case 'survey':
+        return `<div class="evm-q"><small>The crowd is the survey</small>${esc(p.prompt)}</div><p class="center">${name} has to match the crowd's most popular answer.</p>`;
       case 'never':
         return `<div class="evm-q"><small>Never have I ever…</small>${esc(p.prompt)}</div><p class="center">Crowd: answer honestly. ${name}: how many of them have?</p>`;
       case 'fool':
@@ -690,12 +827,18 @@ window.GameViews = window.GameViews || {};
         ${gear && host ? hostPanel(v, ctx) : ''}
       </section>`;
     }
-    const cols = v.settings.length <= 20 ? 7 : v.settings.length <= 30 ? 8 : 9;
+    // Between rounds the board takes over the screen: the dice, the move, and what was under the square.
+    if (v.phase === 'moved')
+      return `<section class="evm-tv onboard">${gearBtn}
+        <header>${logo(v, true)}${track(v)}${join}</header>
+        <div class="evm-mapwrap">${board(v)}<div class="evm-overlay">${moveCard(v, ctx)}<p class="center">${v.round.move.finished ? '' : v.round.move.again ? 'Bonus roll coming up…' : 'Next game in'} <span data-until="${v.round.nextAt}"></span></p></div></div>
+        ${gear && host ? hostPanel(v, ctx) : ''}
+      </section>`;
     return `<section class="evm-tv">${gearBtn}
       <header>${logo(v, true)}${track(v)}${join}</header>
       <div class="evm-main">
-        <div class="evm-left">${board(v, cols)}${faceOff(v, ctx, 0.85)}</div>
-        <div class="evm-right">${tvPanel(v, ctx)}</div>
+        <div class="evm-right">${v.danger && ['intro', 'play'].includes(v.phase) ? '<div class="evm-danger">☠️ Danger Zone! If the crowd loses this one, somebody gets benched.</div>' : ''}${tvPanel(v, ctx)}</div>
+        <div class="evm-left">${faceOff(v, ctx, 0.95)}</div>
       </div>
       ${gear && host ? hostPanel(v, ctx) : ''}
     </section>`;

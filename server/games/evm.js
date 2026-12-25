@@ -386,6 +386,23 @@ const MINI = {
 };
 
 
+// Survey questions with ranked answers, from the ProtoQA dataset (CC BY 4.0, https://github.com/iesl/protoqa-data).
+const SURVEYS = require('../data/evm-surveys.json');
+
+const cleanText = (x) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+const stem = (w) => w.replace(/(ies)$/, 'y').replace(/(es|s|ing|ed)$/, '');
+const words = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(' ').filter((w) => w.length > 2 && !['the', 'and', 'for', 'your', 'you', 'with', 'their'].includes(w)).map(stem);
+// Loose matching for typed answers: small typos, plurals, or sharing a key word ("sun hat" / "hat").
+// A board answer like "trunk/box" matches either half.
+function sameAnswer(guess, answer) {
+  return answer.split('/').some((alt) => {
+    if (pictionary.isRight(guess, alt)) return true;
+    const a = words(guess);
+    const b = words(alt);
+    return a.length > 0 && b.length > 0 && (a.every((w) => b.includes(w)) || b.every((w) => a.includes(w)));
+  });
+}
+
 // ----- Word Hunt (a 4x4 letter grid; words run through touching tiles, each tile once) -----
 
 const HUNT_LETTERS = 'eeeeeeeeeeeeaaaaaaaaaiiiiiiiioooooooonnnnnnrrrrrrttttttllllssssuuuuddddgggbbccmmppffhhvvwwyykx';
@@ -566,6 +583,96 @@ Object.assign(MINI, {
     },
   },
 
+  feud: {
+    name: 'Top Answers',
+    icon: '📋',
+    seconds: 22,
+    goal: "We asked 100 people. Type one answer: the more popular it was, the more points. {one}'s points go up against the crowd's average.",
+    setup(api) {
+      const [question, answers] = fresh(api, 'feud', SURVEYS);
+      return { pub: { question }, secret: { answers } };
+    },
+    parse(p, role, r) {
+      const text = cleanText(p.text ?? p.v);
+      if (!text) throw new Error('Type an answer');
+      const hit = r.secret.answers.findIndex(([a]) => sameAnswer(text, a));
+      return { text, rank: hit, points: hit < 0 ? 0 : r.secret.answers[hit][1] };
+    },
+    resolve(r, one, crowd) {
+      const crowdScore = round1(avg(crowd.map((e) => e.v.points)));
+      const top = Math.max(...crowd.map((e) => e.v.points));
+      const show = (v) => `"${v.text}": ${v.rank < 0 ? 'not on the board' : `${v.points} (#${v.rank + 1})`}`;
+      return {
+        winner: one.v.points > crowdScore ? 'one' : crowdScore > one.v.points ? 'crowd' : 'draw',
+        cmp: { one: show(one.v), crowd: `${crowdScore} points (average)` },
+        notes: [`The board: ${r.secret.answers.map(([a, n], i) => `${i + 1}. ${a} (${n})`).join(' · ')}`, ...(crowd.length > 1 ? [`Crowd answers: ${crowd.map((e) => `${e.v.text} ${e.v.points}`).join(' · ')}`] : [])],
+        best: ids(crowd.filter((e) => e.v.points === top)),
+      };
+    },
+  },
+
+  survey: {
+    name: 'Survey Says',
+    icon: '📊',
+    seconds: 20,
+    goal: "The crowd is the survey! Everyone types one answer. {one} wins by matching the crowd's most popular answer.",
+    setup(api) {
+      return { pub: { prompt: fresh(api, 'survey', DATA.SURVEY_PROMPTS) } };
+    },
+    parse(p) {
+      const text = cleanText(p.text ?? p.v);
+      if (!text) throw new Error('Type an answer');
+      return text;
+    },
+    resolve(r, one, crowd) {
+      const groups = [];
+      for (const e of crowd) {
+        const g = groups.find((x) => sameAnswer(e.v, x.text));
+        if (g) g.who.push(e);
+        else groups.push({ text: e.v, who: [e] });
+      }
+      groups.sort((a, b) => b.who.length - a.who.length);
+      const top = groups.filter((x) => x.who.length === groups[0].who.length);
+      const hit = top.find((x) => sameAnswer(one.v, x.text));
+      return {
+        winner: hit ? 'one' : 'crowd',
+        cmp: { one: `"${one.v}"`, crowd: `Top answer: ${top.map((x) => x.text).join(' / ')} (${groups[0].who.length})` },
+        notes: [`The survey: ${groups.map((x) => `${x.text} ×${x.who.length}`).join(' · ')}`],
+        best: ids(top.flatMap((x) => x.who)),
+      };
+    },
+  },
+
+  hangman: {
+    name: 'Hangman',
+    icon: '🪢',
+    seconds: 43,
+    goal: "Everyone gets the same secret word on their phone. Guess letters; 6 misses and you're out. {one}'s misses go up against the crowd's average. Fewer is better.",
+    setup(api) {
+      return { pub: { word: fresh(api, 'hangman', DATA.SCRAMBLE_WORDS).toUpperCase(), misses: 6, playSeconds: 40 } };
+    },
+    parse: (p) => int(p.v, 0, 7, 'Bad score'),
+    resolve: (r, one, crowd) => ({
+      ...versus({ one, crowd, lower: true, show: (n) => (n > 6 ? 'out' : `${n} miss${n === 1 ? '' : 'es'}`), crowdLabel: 'average', bestNote: 'Sharpest' }),
+      notes: [`The word: ${r.pub.word}`],
+    }),
+  },
+
+  wordle: {
+    name: 'Word of the Day',
+    icon: '🟩',
+    seconds: 73,
+    goal: "Guess the five-letter word in 6 tries. Green is the right spot, yellow is the wrong spot. {one}'s number of guesses goes up against the crowd's average.",
+    setup(api) {
+      return { pub: { word: fresh(api, 'wordle', DATA.FIVE_LETTER_WORDS).toUpperCase(), tries: 6, playSeconds: 70 } };
+    },
+    parse: (p) => int(p.v, 1, 7, 'Bad score'),
+    resolve: (r, one, crowd) => ({
+      ...versus({ one, crowd, lower: true, show: (n) => (n > 6 ? 'missed it' : `${n} guess${n === 1 ? '' : 'es'}`), crowdLabel: 'average', bestNote: 'Fewest guesses' }),
+      notes: [`The word: ${r.pub.word}`],
+    }),
+  },
+
   never: {
     name: 'Never Have I Ever',
     icon: '🙈',
@@ -600,9 +707,11 @@ const SPECIAL = {
   zap: { name: 'Zap', icon: '⚡', text: 'Zap! The other side goes back 3.' },
   swap: { name: 'Switcheroo', icon: '🔀', text: 'Switcheroo! Trade places with the other side.' },
   again: { name: 'Roll Again', icon: '🎲', text: 'Roll again!' },
+  // Only bites the crowd: lose the next game and one of them sits out. Mike walks right past it.
+  danger: { name: 'Danger Zone', icon: '☠️', text: 'Danger Zone! Lose the next game and one of you is benched for 2 games.' },
 };
 // How often each one shows up, relative to the others.
-const SPECIAL_MIX = ['boost', 'boost', 'boost', 'slip', 'slip', 'slip', 'again', 'again', 'zap', 'zap', 'trapdoor', 'swap'];
+const SPECIAL_MIX = ['boost', 'boost', 'boost', 'slip', 'slip', 'slip', 'again', 'again', 'zap', 'zap', 'trapdoor', 'swap', 'danger', 'danger', 'danger'];
 
 // Squares 0 (start) to `length` (finish). About a quarter of the rest are special squares,
 // never two in a row; the others cycle through every mini-game so they all show up.
@@ -638,7 +747,8 @@ function makeBoard(length, random) {
 const byId = (api, id) => api.players.find((p) => p.id === id) || null;
 const theOne = (state, api) => (state.oneId ? byId(api, state.oneId) : null);
 const crowdOf = (state, api) => api.players.filter((p) => p.id !== state.oneId);
-const crowdOnline = (state, api) => crowdOf(state, api).filter((p) => p.connected);
+// The crowd members playing right now: online and not sitting on the bench.
+const crowdOnline = (state, api) => crowdOf(state, api).filter((p) => p.connected && !(state.bench && state.bench[p.id]));
 const other = (side) => (side === 'one' ? 'crowd' : 'one');
 
 function newRace(state, api) {
@@ -649,6 +759,10 @@ function newRace(state, api) {
   state.mvp = {};
   state.winner = null;
   state.lastGame = null;
+  // Squares stay face down until somebody lands on them.
+  state.seen = state.board.map((sq) => sq.kind === 'start' || sq.kind === 'finish');
+  state.bench = {}; // playerId -> games left to sit out
+  state.danger = false; // the crowd is on a Danger Zone: the next game is for keeps
   startRound(state, api);
 }
 
@@ -730,6 +844,7 @@ function addEntry(state, player, payload, api) {
   const def = MINI[r.game];
   if (state.phase !== 'play') throw new Error('Too late');
   if (player.id === r.drawerId) throw new Error("You're drawing!");
+  if (state.bench[player.id]) throw new Error("You're on the bench");
   const role = player.id === state.oneId ? 'one' : 'crowd';
   if (def.stages === 2 && (r.stage === 1) === (role === 'one')) throw new Error(r.stage === 1 ? 'Hang on, the crowd goes first' : "It's out of your hands now");
   if (r.entries[player.id]) return; // one entry each; a repeat tap changes nothing
@@ -763,6 +878,18 @@ function settle(state, api) {
     out.winner = a < b ? 'one' : b < a ? 'crowd' : api.random() < 0.5 ? 'one' : 'crowd';
     if (out.winner === 'crowd' && !crowdOnline(state, api).length) out.winner = 'one';
     out.notes = [...out.notes, a === b ? 'Tie! A coin flip decides who rolls.' : 'Tie! It goes to whoever is behind.'];
+  }
+  // The bench: everyone already on it is one game closer to coming back. Then, if the crowd was
+  // standing on a Danger Zone and just lost, one of them (never the last one) sits out 2 games.
+  for (const id of Object.keys(state.bench)) if (--state.bench[id] <= 0) delete state.bench[id];
+  if (state.danger) {
+    state.danger = false;
+    const active = crowdOnline(state, api);
+    if (out.winner === 'one' && active.length > 1) {
+      const victim = pickFrom(active, api.random);
+      state.bench[victim.id] = 2;
+      out.notes = [...out.notes, `☠️ Danger Zone: ${victim.name} is benched for 2 games!`];
+    } else if (out.winner === 'crowd') out.notes = [...out.notes, '☠️ The crowd survived the Danger Zone.'];
   }
   r.outcome = { winner: out.winner, tie, cmp: out.cmp, notes: out.notes, rollerId: null, bonus: false };
   state.phase = 'result';
@@ -808,8 +935,14 @@ function roll(state, api) {
     else if (sq.id === 'zap') state.pos[rival] = Math.max(0, state.pos[rival] - 3);
     else if (sq.id === 'swap') [state.pos[side], state.pos[rival]] = [state.pos[rival], state.pos[side]];
     else if (sq.id === 'again') move.again = true;
+    else if (sq.id === 'danger') {
+      if (side === 'crowd') state.danger = true;
+      else move.effect.text = 'Danger Zone… but it only bites the crowd. Nothing happens.';
+    }
     move.to = state.pos[side];
   }
+  state.seen[landed] = true;
+  state.seen[state.pos[side]] = true;
   r.move = move;
   r.rollAt = null;
   state.phase = 'moved';
@@ -864,7 +997,7 @@ module.exports = {
   timing: { INTRO_MS, ROLL_MS, MOVED_MS, DRAW_MS, GRACE_MS },
 
   init(api) {
-    const state = { phase: 'lobby', oneId: null, settings: { length: DEFAULT_LENGTH }, raceNo: 0, roundNo: 0, round: null, board: null, pos: { one: 0, crowd: 0 }, wins: { one: 0, crowd: 0, draw: 0 }, mvp: {}, winner: null, lastGame: null, queued: null, started: false };
+    const state = { phase: 'lobby', oneId: null, settings: { length: DEFAULT_LENGTH }, raceNo: 0, roundNo: 0, round: null, board: null, pos: { one: 0, crowd: 0 }, wins: { one: 0, crowd: 0, draw: 0 }, mvp: {}, winner: null, lastGame: null, queued: null, started: false, seen: [], bench: {}, danger: false };
     // Everyone gathers in the lobby: one player claims Mike, the rest are the crowd.
     return state;
   },
@@ -996,13 +1129,16 @@ module.exports = {
       settings: state.settings,
       lengths: LENGTHS,
       raceNo: state.raceNo,
-      board: state.board,
+      // Face-down squares are sent as blanks, so nobody can peek.
+      board: state.board && state.board.map((sq, i) => (state.seen && state.seen[i] ? sq : { kind: 'hidden', name: '?', icon: '?' })),
+      danger: !!state.danger,
+      benched: me && state.bench && state.bench[me.id] ? state.bench[me.id] : 0,
       pos: state.pos,
       wins: state.wins,
       winner: state.winner,
       crowdSize: crowdOf(state, api).length,
       // Everyone in the room and their character, for drawing the cast on every screen.
-      cast: api.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, connected: p.connected, one: p.id === state.oneId })),
+      cast: api.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, connected: p.connected, one: p.id === state.oneId, bench: (state.bench && state.bench[p.id]) || 0 })),
       me: me ? { id: me.id, name: me.name, avatar: me.avatar } : null,
       minis: viewer.role === 'host' ? MINI_IDS.map((id) => ({ id, name: MINI[id].name, icon: MINI[id].icon })) : undefined,
     };
