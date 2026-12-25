@@ -726,6 +726,7 @@ window.GameViews = window.GameViews || {};
       return `${track(v)}${head}<div class="evm-card intro"><div class="huge-ico">${r.game.icon}</div><p>${esc(r.game.goal)}</p><div class="evm-ready">Starts in <span data-until="${r.playAt}"></span></div></div>`;
     if (v.benched && ['intro', 'play'].includes(v.phase))
       return `${track(v)}${head}<div class="evm-locked"><div class="big">🪑</div><b>You're on the bench!</b><p>The crowd lost in the Danger Zone and you got picked. Back in ${v.benched === 1 ? 'after this game' : `${v.benched} games`}.</p></div>`;
+    if (v.late) return `${track(v)}${head}<div class="evm-locked"><div class="big">👋</div><b>You're in, ${esc(v.me.name)}!</b><p>This game is already going. Watch the TV, you play in the next one.</p></div>`;
     if (v.phase === 'play') return `${head}${(r.done || Lc.sent) && !(r.game.id === 'fool' && r.stage === 2) ? lockedIn(v, ctx) : simpleStage(v, ctx)}`;
     if (v.phase === 'result') {
       const o = r.outcome;
@@ -821,7 +822,7 @@ window.GameViews = window.GameViews || {};
   function tv(v, ctx) {
     const { esc, state } = ctx;
     const host = ctx.role === 'host';
-    const join = `<div class="evm-join"><img src="/qr/${esc(state.code)}.svg" alt=""><div><small>Join on your phone</small><b>${esc(location.host)}</b><small>code</small><strong>${esc(state.code)}</strong></div></div>`;
+    const join = `<div class="evm-join"><img src="/qr/${esc(state.code)}.svg" alt=""><div><small>Join any time on your phone</small><b>${esc(location.host)}</b><small>code</small><strong>${esc(state.code)}</strong></div></div>`;
     // Full screen is for the big screen (host TV or an extra TV); hidden where the browser can't do it.
     const fsBtn = canFullscreen() ? `<button class="evm-gear evm-fs" data-evm-fullscreen title="Full screen">⛶</button>` : '';
     const gearBtn = `${fsBtn}${host ? `<button class="evm-gear" data-local="evm" data-gear="1" title="Game controls">⚙️</button>` : ''}`;

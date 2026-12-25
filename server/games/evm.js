@@ -1032,7 +1032,11 @@ module.exports = {
   },
 
   onPlayerJoined(state, player, api) {
-    if (state.phase === 'waiting') startRound(state, api);
+    if (state.phase === 'waiting') return startRound(state, api);
+    // Anyone can join the crowd at any point. Someone who arrives while a game is being played
+    // (or just after) watches that one and plays from the next, so a half-finished entry never
+    // drags the crowd down and nobody waits on them.
+    if (state.round && ['play', 'result', 'moved'].includes(state.phase)) state.round.late[player.id] = true;
   },
 
   onPlayerRemoved(state, player, api) {
@@ -1153,6 +1157,7 @@ module.exports = {
       board: state.board && state.board.map((sq, i) => (state.seen && state.seen[i] ? sq : { kind: 'hidden', name: '?', icon: '?' })),
       danger: !!state.danger,
       benched: me && state.bench && state.bench[me.id] ? state.bench[me.id] : 0,
+      late: !!(me && isLate(state, me) && state.phase === 'play'),
       pos: state.pos,
       wins: state.wins,
       winner: state.winner,

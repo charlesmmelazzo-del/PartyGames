@@ -282,3 +282,22 @@ test('Mike wins 3 in a row: the game stops until Mike confirms the crowd was nic
   assert.deepStrictEqual([t.s().phase, t.s().round.game, t.s().streak], ['intro', 'rps', 0]);
   t.room.clearTimers();
 });
+
+test('anyone can join the crowd mid-race: they watch the game in progress and play the next one', () => {
+  const t = setup(2);
+  t.begin();
+  t.play('rps');
+  const late = t.room.addPlayer('Latecomer', { g: 'girl', a: 2 });
+  assert.strictEqual(t.view(late).side, 'crowd');
+  assert.strictEqual(t.view(late).late, true);
+  assert.throws(() => t.act(late, 'entry', { v: 'rock' }), /next game/);
+  t.act(t.mike, 'entry', { v: 'rock' });
+  for (const p of t.crowd) t.act(p, 'entry', { v: 'paper' });
+  assert.strictEqual(t.s().phase, 'result', 'nobody waits on the latecomer');
+  t.host('roll');
+  t.play('rps');
+  assert.strictEqual(t.view(late).late, false);
+  assert.strictEqual(t.view().round.of, 4, 'counted from the next game on');
+  t.act(late, 'entry', { v: 'paper' });
+  t.room.clearTimers();
+});
