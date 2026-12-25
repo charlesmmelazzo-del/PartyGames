@@ -27,6 +27,13 @@ function cleanName(name, max = MAX_NAME) {
   return n;
 }
 
+// A player's character in Everyone Vs. Mike: boy or girl, and which of the looks.
+function cleanAvatar(avatar) {
+  const a = avatar || {};
+  const look = Number(a.a);
+  return { g: a.g === 'girl' ? 'girl' : 'boy', a: Number.isInteger(look) && look >= 0 && look < 6 ? look : 0 };
+}
+
 class Room {
   constructor(code, { teamNames = [], random = Math.random, onChange = () => {} } = {}) {
     this.code = code;
@@ -59,6 +66,7 @@ class Room {
     this.plan = { type: 'rotation', games: null, minutes: DEFAULT_ROTATE_MINUTES, paused: false };
     this.clockFrom = null;
     this.rotationTimers = [];
+    this.mode = null; // 'evm': a room made in the Everyone Vs. Mike section, which only plays that
   }
 
   announce(text, teamId) {
@@ -75,6 +83,13 @@ class Room {
     return t;
   }
 
+  // The Everyone Vs. Mike section: that one game all night, nothing else on offer.
+  startEvm() {
+    this.mode = 'evm';
+    this.plan = { ...this.plan, type: 'single', games: ['evm'] };
+    this.setGame('evm');
+  }
+
   // Put a new player on whichever team is smallest; break ties at random.
   pickTeam() {
     const counts = this.teams.map((t) => ({ t, n: 0 }));
@@ -84,7 +99,7 @@ class Room {
     return smallest[Math.floor(this.random() * smallest.length)].t.id;
   }
 
-  addPlayer(rawName) {
+  addPlayer(rawName, avatar) {
     let name = cleanName(rawName);
     const taken = new Set([...this.players.values()].map((p) => p.name.toLowerCase()));
     if (taken.has(name.toLowerCase())) {
@@ -92,7 +107,7 @@ class Room {
       while (taken.has(`${name} ${i}`.toLowerCase())) i++;
       name = `${name} ${i}`;
     }
-    const player = { id: shortId(), token: secret(), name, teamId: this.pickTeam(), connected: true };
+    const player = { id: shortId(), token: secret(), name, teamId: this.pickTeam(), connected: true, avatar: cleanAvatar(avatar) };
     this.players.set(player.id, player);
     this.touch();
     const def = this.game && games.get(this.game.id);
@@ -480,6 +495,7 @@ class Room {
     const def = this.game && games.get(this.game.id);
     return {
       code: this.code,
+      mode: this.mode,
       role: viewer.role,
       isHost,
       me: player ? { id: player.id, name: player.name, teamId: player.teamId } : null,
@@ -563,4 +579,4 @@ class RoomManager {
   }
 }
 
-module.exports = { Room, RoomManager, cleanName, ROTATE_MINUTES };
+module.exports = { Room, RoomManager, cleanName, cleanAvatar, ROTATE_MINUTES };

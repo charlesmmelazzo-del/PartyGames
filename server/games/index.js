@@ -18,13 +18,15 @@
 // To add a game: create a file here, add it to the list below, and add a matching
 // renderer in public/games/<id>.js.
 
-const GAMES = [require('./cah'), require('./taboo'), require('./trivia'), require('./catchphrase'), require('./pictionary'), require('./buzzer')];
+const GAMES = [require('./cah'), require('./taboo'), require('./trivia'), require('./catchphrase'), require('./pictionary'), require('./buzzer'), require('./evm')];
 
 const byId = new Map(GAMES.map((g) => [g.id, g]));
 
 module.exports = {
   get: (id) => byId.get(id),
-  list: () => GAMES.map(({ id, name, description }) => ({ id, name, description })),
+  // Games with `hidden: true` (Everyone Vs. Mike) have their own section of the site and stay
+  // out of the classic game list, rotation and shop.
+  list: () => GAMES.filter((g) => !g.hidden).map(({ id, name, description }) => ({ id, name, description })),
   // Used by tests to plug in throwaway games.
   register(def) {
     GAMES.push(def);
