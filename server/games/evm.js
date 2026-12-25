@@ -747,8 +747,10 @@ function makeBoard(length, random) {
 const byId = (api, id) => api.players.find((p) => p.id === id) || null;
 const theOne = (state, api) => (state.oneId ? byId(api, state.oneId) : null);
 const crowdOf = (state, api) => api.players.filter((p) => p.id !== state.oneId);
-// The crowd members playing right now: online and not sitting on the bench.
-const crowdOnline = (state, api) => crowdOf(state, api).filter((p) => p.connected && !(state.bench && state.bench[p.id]));
+// The crowd members playing right now: online, not sitting on the bench, and not someone who
+// walked in halfway through the current game (they jump in on the next one).
+const isLate = (state, p) => !!(state.round && state.round.late && state.round.late[p.id]);
+const crowdOnline = (state, api) => crowdOf(state, api).filter((p) => p.connected && !(state.bench && state.bench[p.id]) && !isLate(state, p));
 const other = (side) => (side === 'one' ? 'crowd' : 'one');
 
 function newRace(state, api) {
@@ -797,7 +799,7 @@ function startRound(state, api, gameId) {
   const made = def.setup(api, { crowd: online.length, players: online });
   state.roundNo++;
   state.lastGame = id;
-  state.round = { n: state.roundNo, game: id, pub: made.pub || {}, secret: made.secret || {}, entries: {}, stage: 1, drawerId: made.drawerId || null, segments: [], playAt: now() + INTRO_MS, startedAt: null, endsAt: null, outcome: null, move: null, rollAt: null, nextAt: null };
+  state.round = { n: state.roundNo, game: id, pub: made.pub || {}, secret: made.secret || {}, entries: {}, late: {}, stage: 1, drawerId: made.drawerId || null, segments: [], playAt: now() + INTRO_MS, startedAt: null, endsAt: null, outcome: null, move: null, rollAt: null, nextAt: null };
   state.phase = 'intro';
   later(state, api, INTRO_MS, 'intro', () => beginPlay(state, api));
 }
@@ -846,6 +848,7 @@ function addEntry(state, player, payload, api) {
   if (state.phase !== 'play') throw new Error('Too late');
   if (player.id === r.drawerId) throw new Error("You're drawing!");
   if (state.bench[player.id]) throw new Error("You're on the bench");
+  if (isLate(state, player)) throw new Error("You're in the next game");
   const role = player.id === state.oneId ? 'one' : 'crowd';
   if (def.stages === 2 && (r.stage === 1) === (role === 'one')) throw new Error(r.stage === 1 ? 'Hang on, the crowd goes first' : "It's out of your hands now");
   if (r.entries[player.id]) return; // one entry each; a repeat tap changes nothing
