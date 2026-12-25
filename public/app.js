@@ -88,11 +88,105 @@
   const joinUrl = () => `${location.origin}/?code=${state.code}`;
 
   // ---------- views ----------
-  function renderHome(prefill = '') {
+  // The front door: pick a section. Everyone Vs. Mike is its own game with its own look; the
+  // classic party games (teams, rotation, shop) are the other.
+  function renderChooser() {
+    const art = GameViews.evm.art;
+    app.innerHTML = `
+      <section class="evm-home chooser">
+        <button class="evm-tile" id="go-evm">
+          <div class="evm-logo"><span>Everyone</span><i>VS.</i><span>Mike</span></div>
+          <div class="duo">${art.mike(150)}${art.river(56)}</div>
+          <div class="evm-btn big go">Play</div>
+        </button>
+        <button class="evm-tile plain" id="go-classic"><b>Party Games</b><small>Team games: Cards Against Humanity, Taboo, Trivia, Catchphrase, Pictionary</small></button>
+      </section>`;
+    document.getElementById('go-evm').onclick = () => renderHome('', 'evm');
+    document.getElementById('go-classic').onclick = () => renderHome('', 'classic');
+  }
+
+  // Everyone Vs. Mike's own front page: start it on the TV, or join from a phone with a character.
+  function renderEvmHome(prefill = '') {
+    const art = GameViews.evm.art;
+    const pick = { who: 'crowd', g: 'boy', a: Math.floor(Math.random() * art.LOOKS.length) };
+    app.innerHTML = `
+      <section class="evm-home">
+        <div class="evm-logo"><span>Everyone</span><i>VS.</i><span>Mike</span></div>
+        <form id="evm-join" class="evm-card" autocomplete="off">
+          <h2>📱 Join on your phone</h2>
+          <label>Code on the TV<input name="code" required autocapitalize="characters" spellcheck="false" value="${esc(prefill)}" placeholder="e.g. MANGO"></label>
+          <label>Your name<input name="name" required maxlength="20" placeholder="Your name"></label>
+          <div id="evm-pick"></div>
+          <button class="evm-btn big go">Join the game</button>
+        </form>
+        <div class="evm-card tv-card" ${prefill ? 'hidden' : ''}>
+          <h2>📺 Setting up the TV?</h2>
+          <p>Open this page on the TV (or a laptop plugged into it) and start the game there. The board lives on the TV, and everybody plays on their phones.</p>
+          <button id="evm-host" class="evm-btn big">Start a game on this screen</button>
+          <button id="evm-watch" class="evm-btn ghost">Show a game that's already running</button>
+        </div>
+        <button class="evm-btn ghost" id="evm-back">← All party games</button>
+      </section>`;
+    const form = document.getElementById('evm-join');
+    const box = document.getElementById('evm-pick');
+    const draw = () => {
+      box.innerHTML = `
+        <div class="evm-segs">
+          <button type="button" class="evm-seg ${pick.who === 'crowd' ? 'on' : ''}" data-who="crowd">👥 I'm everyone else</button>
+          <button type="button" class="evm-seg ${pick.who === 'one' ? 'on' : ''}" data-who="one">💪 I'm Mike</button>
+        </div>
+        ${pick.who === 'one'
+          ? `<div class="evm-me"><div class="duo">${art.mike(150)}${art.river(56)}</div></div><p class="center">Big, strong, mustache. Comes with River, a tiny sidekick who never stops jumping.</p>`
+          : `<div class="evm-segs">
+              <button type="button" class="evm-seg ${pick.g === 'boy' ? 'on' : ''}" data-g="boy">👦 Boy</button>
+              <button type="button" class="evm-seg ${pick.g === 'girl' ? 'on' : ''}" data-g="girl">👧 Girl</button>
+            </div>
+            <p class="center small">Pick your character</p>
+            <div class="evm-looks">${art.LOOKS.map((_, a) => `<button type="button" class="look ${pick.a === a ? 'on' : ''}" data-a="${a}">${art.crowd({ g: pick.g, a }, 58)}</button>`).join('')}</div>`}`;
+    };
+    box.onclick = (e) => {
+      const b = e.target.closest('[data-who], [data-g], [data-a]');
+      if (!b) return;
+      if (b.dataset.who) {
+        pick.who = b.dataset.who;
+        if (pick.who === 'one' && !form.name.value.trim()) form.name.value = 'Mike';
+      }
+      if (b.dataset.g) pick.g = b.dataset.g;
+      if (b.dataset.a) pick.a = Number(b.dataset.a);
+      draw();
+    };
+    draw();
+    if (prefill) form.name.focus();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const res = await call('player:join', { code: form.code.value, name: form.name.value, avatar: { g: pick.g, a: pick.a } });
+      if (res.error) return toast(res.error);
+      saveSession({ code: res.code, playerId: res.playerId, playerToken: res.playerToken });
+      history.replaceState(null, '', '/');
+      if (pick.who === 'one') call('player:action', { action: 'claim' }).then(handleResult);
+    };
+    document.getElementById('evm-host').onclick = async () => {
+      const res = await call('host:create', { mode: 'evm' });
+      if (res.error) return toast(res.error);
+      saveSession({ code: res.code, hostToken: res.hostToken });
+    };
+    document.getElementById('evm-watch').onclick = async () => {
+      const code = form.code.value || prompt('Code word for the game to show:');
+      if (!code) return;
+      const res = await call('tv:watch', { code });
+      if (res.error) return toast(res.error);
+      history.replaceState(null, '', `/?tv=${res.code}`);
+    };
+    document.getElementById('evm-back').onclick = () => renderHome();
+  }
+
+  function renderHome(prefill = '', section = null) {
     state = null;
     lastHtml = null;
     document.body.style.removeProperty('--team');
-    document.body.className = '';
+    document.body.className = section === 'classic' ? '' : 'evm';
+    if (section === 'evm') return renderEvmHome(prefill);
+    if (section !== 'classic') return renderChooser();
     app.innerHTML = `
       <section class="home">
         <h1>Party&nbsp;Games</h1>
@@ -110,7 +204,9 @@
           <button id="create" class="big secondary">Host a new game</button>
           <button id="tv" class="link">Show a game on a TV / shared screen</button>
         </div>
+        <button id="all-games" class="link">← Everyone Vs. Mike and other games</button>
       </section>`;
+    document.getElementById('all-games').onclick = () => renderHome();
 
     const form = document.getElementById('join');
     if (prefill) form.name.focus();
@@ -405,7 +501,26 @@
   }
 
   // What game screens get to work with.
-  const gameCtx = (role) => ({ state, esc, team, role, stream: (msg) => socket.emit('game:stream', msg) });
+  const gameCtx = (role) => ({
+    state,
+    esc,
+    team,
+    role,
+    stream: (msg) => socket.emit('game:stream', msg),
+    // For games that run on the phone itself and send a result in when they're done.
+    act: (action, payload) => call('player:action', { action, payload }).then(handleResult),
+    now: () => Date.now() + clockOffset,
+  });
+
+  // Everyone Vs. Mike has its own look and no teams: phones are controllers, and any screen
+  // that isn't a player (the host's TV, or an extra TV) shows the board.
+  const evmRole = () => (state.me ? 'player' : state.isHost ? 'host' : 'tv');
+  function evmHtml() {
+    document.body.style.removeProperty('--team');
+    document.body.className = state.me ? 'evm' : 'evm evm-big';
+    if (!state.game || !GameViews.evm) return '';
+    return GameViews.evm[evmRole()](state.game.view, gameCtx(evmRole()));
+  }
 
   function playerHtml() {
     const me = state.me;
@@ -619,6 +734,7 @@
   }
 
   function screenHtml() {
+    if (state.mode === 'evm') return evmHtml();
     if (state.role === 'tv') return tvHtml();
     if (state.isHost) return hostHtml();
     if (state.me) return playerHtml();
@@ -667,7 +783,7 @@
     renderGame();
     // Let the current game hook into the fresh DOM (e.g. re-attach a drawing canvas).
     const view = state.game && GameViews[state.game.id];
-    if (view && view.mounted) view.mounted(state.game.view, gameCtx(state.role === 'tv' ? 'tv' : state.isHost && hostTab === 'host' ? 'host' : 'player'));
+    if (view && view.mounted) view.mounted(state.game.view, gameCtx(state.mode === 'evm' ? evmRole() : state.role === 'tv' ? 'tv' : state.isHost && hostTab === 'host' ? 'host' : 'player'));
   }
 
   function renderGame() {
@@ -856,7 +972,7 @@
       if (!res.error) return;
       toast(res.error);
     }
-    if (!document.getElementById('join')) renderHome(params.get('code') || '');
+    if (!document.getElementById('join') && !document.getElementById('evm-join')) renderHome(params.get('code') || '', params.get('g') === 'evm' ? 'evm' : params.get('code') || params.has('classic') ? 'classic' : null);
   }
 
   const fmtLeft = (ms) => {

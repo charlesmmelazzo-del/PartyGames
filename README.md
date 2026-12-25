@@ -112,6 +112,18 @@ Each team needs 2 people online. The host can set the drawing time (45–120s), 
 
 The host asks a question out loud and opens the buzzers. The first phone to buzz answers for its team. The host marks the answer right or wrong, and a wrong answer locks that team out until the next question.
 
+## Everyone Vs. Mike
+
+Its own section of the site, with its own look. Pick **Everyone Vs. Mike** on the front page.
+
+- **The TV is the host.** Open the site on the TV (or a laptop plugged into it) and tap **Start a game on this screen**. It shows the board, a code word and a QR code. The ⚙️ in the corner has the controls: who is Mike, board length, skip ahead, play a specific game, remove a player, end the game.
+- **Everyone joins on their phone** with a name. One person taps **I'm Mike** and gets Mike (big, strong, mustache) and his tiny sidekick River, who never stops jumping. Everyone else picks boy or girl and one of six scrawny, smelly characters.
+- **The race.** Each round is a quick game on every phone at once, always Mike against the crowd. The winner rolls a die and moves along the board. The square they land on picks the next game, or does something: 🚀 Shortcut (+3), 🍌 Banana Peel (−2), 🕳️ Trapdoor (−4), ⚡ Zap (other side −3), 🔀 Switcheroo (trade places), 🎲 Roll Again. First to the finish wins.
+- **Nobody waits long.** The TV explains each game for 8 seconds, games last 12–35 seconds and end early once everyone is in, the dice roll themselves after 8 seconds, and a tie goes to whoever is behind, so somebody moves every round.
+- **Fair for any crowd size.** Skill games compare Mike with the crowd's average or middle score. The crowd's die goes to whoever did best that round.
+
+The 13 games: Trivia Showdown, Mind Reader, Read the Room, Hide & Seek, Booby Trap, Rock Paper Scissors, Closest Guess, Count 'Em, Tug of War, Quick Draw, Simon Says, Stop the Clock, Word Scramble. Rules are in `server/games/evm.js`; the questions and words are in `server/data/evm.js` (trivia uses the Trivia Board's questions). Team scores aren't used.
+
 ## Run locally
 
 ```bash

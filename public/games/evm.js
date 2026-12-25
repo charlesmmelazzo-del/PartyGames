@@ -1,0 +1,553 @@
+// Screens for Everyone Vs. Mike. See server/games/evm.js for the rules.
+//
+// The big screen (the host's TV) shows the board, the cast and what's happening. Phones are
+// controllers: each mini-game puts its buttons there. Skill games (tapping, reactions, memory,
+// stop-the-clock) run on the phone itself inside #evm-stage and send one result back.
+window.GameViews = window.GameViews || {};
+
+(() => {
+  // ---------- characters (all original art, drawn as SVG) ----------
+
+  const SKIN = ['#f6c9a0', '#e8b088', '#c98d62', '#8d5a3b', '#f3d2b3', '#b9774f'];
+  // The six looks a crowd player can pick: hair color, shirt color, and one extra.
+  const LOOKS = [
+    { hair: '#5b3a1a', shirt: '#9bc53d', extra: 'glasses' },
+    { hair: '#1d1d1d', shirt: '#e56b6f', extra: 'freckles' },
+    { hair: '#d99a2b', shirt: '#6d9dc5', extra: 'tooth' },
+    { hair: '#a23b1c', shirt: '#b08bd9', extra: 'bandage' },
+    { hair: '#3d2a55', shirt: '#f2a65a', extra: 'glasses' },
+    { hair: '#7a7a7a', shirt: '#5fb49c', extra: 'tooth' },
+  ];
+
+  const O = 'stroke="#1b1638" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+
+  // Mike: huge shoulders, tank top, headband, and a serious mustache.
+  function mike(size = 120, pose = '') {
+    return `<svg class="evm-char evm-mike ${pose}" viewBox="0 0 140 150" width="${size}" height="${(size * 150) / 140}" aria-label="Mike">
+      <ellipse cx="70" cy="144" rx="44" ry="5" fill="#0003"/>
+      <rect x="50" y="112" width="16" height="28" rx="6" fill="#2b3a67" ${O}/><rect x="74" y="112" width="16" height="28" rx="6" fill="#2b3a67" ${O}/>
+      <rect x="44" y="134" width="24" height="10" rx="5" fill="#fff" ${O}/><rect x="72" y="134" width="24" height="10" rx="5" fill="#fff" ${O}/>
+      <g class="arm-l"><path d="M34 66 Q8 62 10 36 Q12 24 24 26 Q34 30 30 44 Q40 46 44 58 Z" fill="#e8b088" ${O}/><circle cx="20" cy="24" r="10" fill="#e8b088" ${O}/></g>
+      <g class="arm-r"><path d="M106 66 Q132 62 130 36 Q128 24 116 26 Q106 30 110 44 Q100 46 96 58 Z" fill="#e8b088" ${O}/><circle cx="120" cy="24" r="10" fill="#e8b088" ${O}/></g>
+      <path d="M30 62 Q70 46 110 62 L98 118 Q70 126 42 118 Z" fill="#1e88e5" ${O}/>
+      <path d="M52 60 Q70 76 88 60" fill="#e8b088" ${O}/>
+      <path d="M58 86 l12 -8 12 8 -4 14 h-16 z" fill="#ffd23f" ${O}/>
+      <circle cx="70" cy="38" r="24" fill="#e8b088" ${O}/>
+      <path d="M46 34 Q70 6 94 34 Q94 22 82 14 Q70 8 58 14 Q46 22 46 34 Z" fill="#3b2412" ${O}/>
+      <rect x="45" y="26" width="50" height="8" rx="4" fill="#2ec4b6" ${O}/>
+      <path d="M54 34 l12 3 M86 34 l-12 3" ${O} fill="none" stroke-width="4"/>
+      <circle cx="60" cy="41" r="3" fill="#1b1638"/><circle cx="80" cy="41" r="3" fill="#1b1638"/>
+      <path d="M70 47 Q52 44 44 54 Q56 60 70 52 Q84 60 96 54 Q88 44 70 47 Z" fill="#3b2412" ${O}/>
+      <path d="M62 57 Q70 62 78 57" fill="none" ${O}/>
+    </svg>`;
+  }
+
+  // River: Mike's tiny sidekick. He never stops jumping (the bounce is in the stylesheet).
+  function river(size = 46) {
+    return `<svg class="evm-char evm-river" viewBox="0 0 60 80" width="${size}" height="${(size * 80) / 60}" aria-label="River">
+      <rect x="20" y="58" width="8" height="14" rx="4" fill="#3a4a8a" ${O}/><rect x="32" y="58" width="8" height="14" rx="4" fill="#3a4a8a" ${O}/>
+      <path d="M16 44 L4 30 M44 44 L56 30" fill="none" ${O} stroke-width="5" stroke="#1b1638"/><path d="M16 44 L4 30 M44 44 L56 30" fill="none" stroke="#f0c8a0" stroke-width="3" stroke-linecap="round"/>
+      <rect x="15" y="38" width="30" height="24" rx="9" fill="#ff7b54" ${O}/>
+      <path d="M26 46 l4 -3 4 3 -1.5 5 h-5 z" fill="#ffd23f" stroke="#1b1638" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="30" cy="24" r="17" fill="#f0c8a0" ${O}/>
+      <path d="M13 22 Q14 4 30 5 Q46 4 47 22 Q40 12 30 14 Q20 12 13 22 Z" fill="#17131f" ${O}/>
+      <circle cx="24" cy="26" r="2.4" fill="#1b1638"/><circle cx="36" cy="26" r="2.4" fill="#1b1638"/>
+      <circle cx="19" cy="31" r="3" fill="#ff9b8a88"/><circle cx="41" cy="31" r="3" fill="#ff9b8a88"/>
+      <path d="M24 32 Q30 39 36 32 Z" fill="#fff" ${O} stroke-width="2.5"/>
+    </svg>`;
+  }
+
+  // Everyone else: scrawny, worried, and a bit whiffy.
+  function crowd(avatar, size = 70) {
+    const av = avatar || { g: 'boy', a: 0 };
+    const look = LOOKS[av.a] || LOOKS[0];
+    const skin = SKIN[av.a % SKIN.length];
+    const girl = av.g === 'girl';
+    const style = av.a % 3;
+    const hair = girl
+      ? [
+          `<circle cx="14" cy="30" r="8" fill="${look.hair}" ${O}/><circle cx="66" cy="30" r="8" fill="${look.hair}" ${O}/><path d="M20 34 Q20 10 40 10 Q60 10 60 34 Q50 20 40 22 Q30 20 20 34 Z" fill="${look.hair}" ${O}/>`,
+          `<path d="M18 62 Q12 20 40 10 Q68 20 62 62 L54 60 Q58 30 40 24 Q22 30 26 60 Z" fill="${look.hair}" ${O}/>`,
+          `<circle cx="40" cy="8" r="8" fill="${look.hair}" ${O}/><path d="M20 34 Q20 12 40 12 Q60 12 60 34 Q50 22 40 24 Q30 22 20 34 Z" fill="${look.hair}" ${O}/>`,
+        ][style]
+      : [
+          `<path d="M20 32 Q22 10 40 10 Q58 10 60 32 Q50 18 40 22 Q30 18 20 32 Z" fill="${look.hair}" ${O}/>`,
+          `<path d="M22 28 l4 -14 6 8 5 -12 5 12 6 -9 4 12 6 3 Q50 20 40 22 Q30 20 22 28 Z" fill="${look.hair}" ${O}/>`,
+          `<path d="M20 30 Q22 14 40 12 Q52 12 58 22 L64 20 62 30 Q50 22 40 24 Q30 22 20 30 Z" fill="${look.hair}" ${O}/>`,
+        ][style];
+    const extra = {
+      glasses: `<circle cx="32" cy="36" r="6.5" fill="#fff8" ${O} stroke-width="2.5"/><circle cx="48" cy="36" r="6.5" fill="#fff8" ${O} stroke-width="2.5"/><path d="M38.5 36 h3" ${O} stroke-width="2.5"/>`,
+      freckles: `<g fill="#9a5b3c"><circle cx="27" cy="43" r="1.2"/><circle cx="31" cy="45" r="1.2"/><circle cx="49" cy="45" r="1.2"/><circle cx="53" cy="43" r="1.2"/></g>`,
+      tooth: `<rect x="37" y="48" width="5" height="5" rx="1" fill="#fff" stroke="#1b1638" stroke-width="1.5"/>`,
+      bandage: `<rect x="47" y="24" width="12" height="5" rx="2.5" fill="#f7e1c0" stroke="#1b1638" stroke-width="1.5" transform="rotate(20 53 26)"/>`,
+    }[look.extra];
+    return `<svg class="evm-char evm-crowdie" viewBox="0 0 80 120" width="${size}" height="${(size * 120) / 80}">
+      <ellipse cx="40" cy="115" rx="20" ry="4" fill="#0003"/>
+      <g class="stink" fill="none" stroke="#7fbf3f" stroke-width="3" stroke-linecap="round"><path d="M8 26 q-5 -6 0 -12 q5 -6 0 -12"/><path d="M72 30 q5 -6 0 -12 q-5 -6 0 -12"/></g>
+      <g class="fly"><ellipse cx="68" cy="44" rx="3" ry="2" fill="#1b1638"/><ellipse cx="66" cy="41" rx="3" ry="1.6" fill="#fff9" stroke="#1b1638" stroke-width="0.8"/></g>
+      <path d="M34 96 v16 M46 96 v16" ${O} stroke-width="5"/>
+      <path d="M28 112 h10 M42 112 h10" ${O} stroke-width="6"/>
+      <path d="M30 66 Q18 78 22 92 M50 66 Q62 78 58 92" fill="none" ${O} stroke-width="5"/>
+      <path d="M30 66 Q18 78 22 92 M50 66 Q62 78 58 92" fill="none" stroke="${skin}" stroke-width="2.5" stroke-linecap="round"/>
+      ${girl ? `<path d="M31 62 h18 l7 36 h-32 z" fill="${look.shirt}" ${O}/>` : `<rect x="30" y="62" width="20" height="36" rx="6" fill="${look.shirt}" ${O}/>`}
+      <path d="M36 74 q4 3 8 0" fill="none" stroke="#0004" stroke-width="2"/>
+      <circle cx="40" cy="36" r="20" fill="${skin}" ${O}/>
+      ${hair}
+      <path d="M27 29 l8 -2 M53 29 l-8 -2" ${O} stroke-width="2.5" fill="none"/>
+      <circle cx="32" cy="36" r="2.6" fill="#1b1638"/><circle cx="48" cy="36" r="2.6" fill="#1b1638"/>
+      <path d="M34 49 q3 -3 6 0 q3 3 6 0" fill="none" ${O} stroke-width="2.5"/>
+      ${extra}
+      <path d="M60 28 q2 4 0 6 q-2 -2 0 -6" fill="#7fd3ff" stroke="#1b1638" stroke-width="1"/>
+    </svg>`;
+  }
+
+  // ---------- small helpers ----------
+
+  const sendAttr = (who, action, payload) =>
+    who === 'host'
+      ? `data-send="host" data-type="game" data-payload='${JSON.stringify({ action, payload })}'`
+      : `data-send="player" data-vibrate="1" data-payload='${JSON.stringify({ action, payload })}'`;
+  const DICE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+  const RPS = [
+    ['rock', '✊', 'Rock'],
+    ['paper', '✋', 'Paper'],
+    ['scissors', '✌️', 'Scissors'],
+  ];
+  const SIMON = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4'];
+
+  const oneName = (v) => (v.one ? v.one.name : 'Mike');
+  const sideName = (v, side) => (side === 'one' ? oneName(v) : 'Everyone');
+  const castOne = (v) => v.cast.find((c) => c.one);
+  const castCrowd = (v) => v.cast.filter((c) => !c.one);
+
+  // What this phone is doing inside the current round (reset when the round changes).
+  let L = { n: null };
+  let cur = null; // { v, ctx } of the last render, for the stage loop
+  let gear = false; // big screen: host controls open?
+  let picker = false; // phone: character picker open?
+  const local = (v) => {
+    const n = v.round ? `${v.raceNo}:${v.round.n}` : null;
+    if (L.n !== n) L = { n };
+    return L;
+  };
+
+  // ---------- the board ----------
+
+  // A winding path: left to right, then right to left on the next row.
+  function board(v, cols) {
+    const b = v.board;
+    if (!b) return '';
+    const cells = b
+      .map((sq, i) => {
+        const row = Math.floor(i / cols);
+        const col = row % 2 ? cols - 1 - (i % cols) : i % cols;
+        const here = ['one', 'crowd'].filter((s) => v.pos[s] === i);
+        const move = v.round && v.round.move;
+        const lit = v.phase === 'moved' && move && (i === move.to || i === move.landed) ? 'lit' : '';
+        return `<div class="evm-sq ${sq.kind} ${sq.kind === 'special' ? sq.id : ''} ${lit}" style="grid-row:${row + 1};grid-column:${col + 1}" title="${sq.name}">
+          <span class="ico">${sq.icon}</span><span class="num">${i || ''}</span>
+          ${here.length ? `<span class="tokens">${here.map((s) => `<span class="tok ${s}">${s === 'one' ? '👑' : '👥'}</span>`).join('')}</span>` : ''}
+        </div>`;
+      })
+      .join('');
+    return `<div class="evm-board" style="--cols:${cols}">${cells}</div>`;
+  }
+
+  // Two progress bars: a quick read of the race for the phone.
+  function track(v) {
+    const pct = (s) => Math.round((100 * v.pos[s]) / v.settings.length);
+    const bar = (s, label) => `<div class="evm-bar ${s}"><span class="lab">${label}</span><span class="fill" style="width:${Math.max(4, pct(s))}%"></span><b>${v.pos[s]}</b></div>`;
+    return `<div class="evm-track">${bar('one', `👑 ${oneName(v)}`)}${bar('crowd', '👥 Everyone')}</div>`;
+  }
+
+  const logo = (v, small) => `<div class="evm-logo ${small ? 'small' : ''}"><span>Everyone</span><i>VS.</i><span>${oneName(v).toUpperCase() === 'MIKE' || !v.one ? 'Mike' : oneName(v)}</span></div>`;
+
+  // Mike on the left (with River bouncing beside him), the crowd lined up on the right.
+  function faceOff(v, { esc }, size = 1) {
+    const one = castOne(v);
+    const others = castCrowd(v);
+    const per = Math.max(34, Math.min(84, Math.round((520 * size) / Math.max(4, others.length))));
+    return `<div class="evm-faceoff">
+      <div class="evm-hero ${one ? '' : 'empty'} ${one && !one.connected ? 'away' : ''}">
+        <div class="duo">${mike(150 * size)}${river(54 * size)}</div>
+        <div class="tag one">${one ? `👑 ${esc(one.name)}` : 'Waiting for Mike…'}</div>
+      </div>
+      <div class="evm-vs">VS</div>
+      <div class="evm-mob">
+        ${others.map((c) => `<div class="mobber ${c.connected ? '' : 'away'}">${crowd(c.avatar, per)}<div class="tag">${esc(c.name)}</div></div>`).join('') || '<div class="tag">Nobody yet. Grab your phones!</div>'}
+      </div>
+    </div>`;
+  }
+
+  // ---------- phone: the mini-game stages ----------
+
+  const choiceBtn = (i, label, mine, cls = '') => `<button class="evm-opt ${cls} ${mine === i ? 'mine' : ''}" ${sendAttr('player', 'entry', { v: i })}>${label}</button>`;
+
+  function numberBox(L, placeholder) {
+    const id = `evm-in-${String(L.n).replace(':', '-')}`;
+    return `<div class="evm-type"><input id="${id}" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="${placeholder}"><button class="evm-btn" data-submit="${id}" data-action="entry">Lock in</button></div>`;
+  }
+
+  // Stages the server can render as plain buttons. `one` = this phone is Mike.
+  function simpleStage(v, ctx) {
+    const { esc } = ctx;
+    const r = v.round;
+    const p = r.pub;
+    const one = v.side === 'one';
+    const name = esc(oneName(v));
+    const Lc = local(v);
+    switch (r.game.id) {
+      case 'trivia':
+        return `<div class="evm-q"><small>${esc(p.category)}</small>${esc(p.question)}</div><div class="evm-opts">${p.options.map((o, i) => choiceBtn(i, esc(o), r.mine)).join('')}</div>`;
+      case 'mind':
+        return `<div class="evm-q">${one ? 'Pick one. They have to guess which.' : `Which one did ${name} pick?`}</div><div class="evm-opts two">${p.options.map((o, i) => choiceBtn(i, esc(o), r.mine, `c${i}`)).join('')}</div>`;
+      case 'read':
+        return `<div class="evm-q"><small>${one ? 'Which side gets more votes?' : `Vote! ${name} is trying to predict the room.`}</small>${esc(p.prompt)}</div><div class="evm-opts two">${p.options.map((o, i) => choiceBtn(i, esc(o), r.mine, `c${i}`)).join('')}</div>`;
+      case 'hide':
+        return `<div class="evm-q">${one ? 'Pick a door to hide behind.' : `Open a door. Find ${name}!`}</div><div class="evm-doors">${Array.from({ length: p.doors }, (_, i) => choiceBtn(i, `🚪<b>${i + 1}</b>`, r.mine, 'door')).join('')}</div>`;
+      case 'trap': {
+        if (!one) return `<div class="evm-q">Two chests are rigged. Open one.</div><div class="evm-doors four">${[0, 1, 2, 3].map((i) => choiceBtn(i, `🧰<b>${i + 1}</b>`, r.mine, 'door')).join('')}</div>`;
+        const picks = Lc.trap || [];
+        return `<div class="evm-q">Rig 2 chests.</div><div class="evm-doors four">${[0, 1, 2, 3]
+          .map((i) => `<button class="evm-opt door ${picks.includes(i) ? 'mine' : ''}" data-local="evm" data-chest="${i}">${picks.includes(i) ? '💣' : '🧰'}<b>${i + 1}</b></button>`)
+          .join('')}</div><button class="evm-btn big" ${picks.length === 2 ? sendAttr('player', 'entry', { v: picks }) : 'disabled'}>${picks.length === 2 ? 'Set the traps' : `Pick ${2 - picks.length} more`}</button>`;
+      }
+      case 'rps':
+        return `<div class="evm-q">${one ? 'Throw against everyone.' : `Throw against ${name}.`}</div><div class="evm-doors three">${RPS.map(([id, ico, label]) => `<button class="evm-opt door" ${sendAttr('player', 'entry', { v: id })}>${ico}<b>${label}</b></button>`).join('')}</div>`;
+      case 'guess':
+        return `<div class="evm-q">${esc(p.question)}</div>${numberBox(Lc, 'Your guess')}`;
+      case 'scramble': {
+        const id = `evm-in-${String(Lc.n).replace(':', '-')}`;
+        return `<div class="evm-q"><small>Unscramble it</small><span class="evm-letters">${esc(p.letters).split('').join(' ')}</span></div>
+          <div class="evm-type"><input id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="Type the word"><button class="evm-btn" data-submit="${id}" data-action="entry">Go</button></div>`;
+      }
+      default:
+        return '<div id="evm-stage"></div>'; // the phone runs this one itself (see STAGES)
+    }
+  }
+
+  // What you see after your entry is in.
+  function lockedIn(v, ctx) {
+    const r = v.round;
+    const Lc = local(v);
+    return `<div class="evm-locked"><div class="big">✅</div><b>${Lc.msg ? ctx.esc(Lc.msg) : 'Locked in!'}</b><p>Eyes on the TV. Waiting for ${r.of - r.in > 0 ? `${r.of - r.in} more` : 'the result'}…</p></div>`;
+  }
+
+  function submit(value, msg) {
+    if (!cur || L.sent) return;
+    L.sent = true;
+    L.msg = msg;
+    cur.ctx.act('entry', { v: value });
+  }
+
+  // Skill games. Each is called many times a second with the stage element, the round and a
+  // clock; it redraws only when its `key` changes.
+  function paint(el, key, html, wire) {
+    if (el.dataset.key === key) return false;
+    el.dataset.key = key;
+    el.innerHTML = html;
+    if (wire) wire(el);
+    return true;
+  }
+  const onPress = (el, sel, fn) => {
+    const b = el.querySelector(sel);
+    if (b) b.addEventListener('pointerdown', (e) => (e.preventDefault(), fn(e)));
+  };
+
+  // A tiny seeded random, so a pile of cherries looks the same on every phone.
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const STAGES = {
+    tug(el, r, t) {
+      const p = r.pub;
+      const startMs = p.countdown * 1000;
+      const endMs = startMs + p.tapSeconds * 1000;
+      L.taps = L.taps || 0;
+      if (t < startMs) return paint(el, `c${Math.ceil((startMs - t) / 1000)}`, `<div class="evm-count">${Math.ceil((startMs - t) / 1000)}</div><p class="center">Get your thumbs ready…</p>`);
+      if (t >= endMs) return submit(L.taps, `${L.taps} taps!`);
+      paint(el, 'go', `<button class="evm-mash" id="evm-mash">TAP!<span id="evm-taps">${L.taps}</span></button><div class="evm-fuse"><i id="evm-fuse"></i></div>`, (root) =>
+        onPress(root, '#evm-mash', () => {
+          L.taps++;
+          root.querySelector('#evm-taps').textContent = L.taps;
+        }),
+      );
+      const fuse = el.querySelector('#evm-fuse');
+      if (fuse) fuse.style.width = `${Math.max(0, (100 * (endMs - t)) / (endMs - startMs))}%`;
+    },
+
+    draw(el, r, t, now) {
+      if (!L.goAt) L.goAt = now + r.pub.minDelay + Math.random() * (r.pub.maxDelay - r.pub.minDelay);
+      const go = now >= L.goAt;
+      paint(el, go ? 'go' : 'wait', `<button class="evm-draw ${go ? 'go' : ''}" id="evm-draw">${go ? 'TAP!' : 'Wait for green…'}</button>`, (root) =>
+        onPress(root, '#evm-draw', () => {
+          const at = Date.now();
+          if (at < L.goAt) submit(9999, 'False start!');
+          else submit(Math.max(1, Math.round(at - L.goAt)), `${Math.max(1, Math.round(at - L.goAt))} ms`);
+        }),
+      );
+    },
+
+    memory(el, r, t, now) {
+      const { seq, flashMs } = r.pub;
+      if (!L.t0) L.t0 = now + 900;
+      L.i = L.i || 0;
+      const step = Math.floor((now - L.t0) / flashMs);
+      const showing = step < seq.length;
+      paint(
+        el,
+        'pads',
+        `<p class="center" id="evm-simon-say"></p><div class="evm-simon">${SIMON.map((c, i) => `<button class="pad" data-pad="${i}" style="--c:${c}"></button>`).join('')}</div><div class="evm-dots">${seq.map(() => '<i></i>').join('')}</div>`,
+        (root) =>
+          root.querySelectorAll('.pad').forEach((pad) =>
+            pad.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              if (Date.now() - L.t0 < seq.length * flashMs) return; // still showing
+              if (Number(pad.dataset.pad) !== seq[L.i]) return submit(L.i, `${L.i} of ${seq.length}`);
+              L.i++;
+              L.flash = { pad: Number(pad.dataset.pad), until: Date.now() + 180 };
+              if (L.i === seq.length) submit(L.i, `Perfect! ${L.i} of ${seq.length}`);
+            }),
+          ),
+      );
+      const lit = showing ? (step >= 0 && (now - L.t0) % flashMs < flashMs * 0.7 ? seq[step] : -1) : L.flash && L.flash.until > now ? L.flash.pad : -1;
+      el.querySelectorAll('.pad').forEach((pad, i) => pad.classList.toggle('lit', i === lit));
+      el.querySelectorAll('.evm-dots i').forEach((d, i) => d.classList.toggle('on', i < L.i));
+      el.querySelector('#evm-simon-say').textContent = showing ? 'Watch…' : 'Your turn! Tap them back in order.';
+    },
+
+    clock(el, r, t, now) {
+      const { target, hideAfter } = r.pub;
+      if (!L.t0) L.t0 = now + 600;
+      const e = Math.max(0, now - L.t0);
+      paint(el, 'clock', `<p class="center">Stop it at exactly <b>${target}.00</b> seconds</p><div class="evm-clock" id="evm-clock">0.00</div><button class="evm-mash stop" id="evm-stop">STOP</button>`, (root) =>
+        onPress(root, '#evm-stop', () => {
+          const at = Date.now() - L.t0;
+          if (at < 0) return;
+          submit(Math.round(Math.abs(at - target * 1000)), `You stopped at ${(at / 1000).toFixed(2)}s`);
+        }),
+      );
+      el.querySelector('#evm-clock').textContent = e < hideAfter * 1000 ? (e / 1000).toFixed(2) : '?.??';
+    },
+
+    count(el, r, t) {
+      const p = r.pub;
+      if (t < p.showMs) {
+        const rnd = seeded(p.seed);
+        return paint(el, 'show', `<p class="center">How many? Count fast!</p><div class="evm-pile">${Array.from({ length: p.n }, () => `<span style="left:${4 + rnd() * 82}%;top:${4 + rnd() * 80}%;transform:rotate(${Math.round(rnd() * 60 - 30)}deg)">${p.icon}</span>`).join('')}</div>`);
+      }
+      paint(el, 'ask', `<div class="evm-q">How many ${p.icon} were there?</div>${numberBox(L, 'How many?')}`);
+    },
+  };
+
+  // Run the current skill stage. Called on a timer and after every render.
+  function tick() {
+    if (!cur) return;
+    const el = document.getElementById('evm-stage');
+    const { v, ctx } = cur;
+    if (!el || v.phase !== 'play' || !v.round || v.round.done) return;
+    local(v);
+    const stage = STAGES[v.round.game.id];
+    if (!stage || L.sent) return;
+    const now = Date.now();
+    stage(el, v.round, ctx.now() - v.round.startedAt, now);
+  }
+  setInterval(tick, 40);
+
+  // ---------- phone screens ----------
+
+  function lookPicker(v) {
+    const av = v.me.avatar;
+    const seg = (g, label) => `<button class="evm-seg ${av.g === g ? 'on' : ''}" ${sendAttr('player', 'avatar', { g, a: av.a })}>${label}</button>`;
+    return `<div class="evm-card"><div class="evm-segs">${seg('boy', '👦 Boy')}${seg('girl', '👧 Girl')}</div>
+      <div class="evm-looks">${LOOKS.map((_, a) => `<button class="look ${av.a === a ? 'on' : ''}" ${sendAttr('player', 'avatar', { g: av.g, a })}>${crowd({ g: av.g, a }, 58)}</button>`).join('')}</div>
+      <button class="evm-btn ghost" data-local="evm" data-picker="0">Done</button></div>`;
+  }
+
+  function phoneLobby(v, ctx) {
+    const { esc } = ctx;
+    const one = castOne(v);
+    const iAmOne = v.side === 'one';
+    const me = iAmOne
+      ? `<div class="evm-me">${mike(170)}<div class="sidekick">${river(60)}</div></div><h2>You are ${esc(v.me.name)}</h2><p class="center">Big. Strong. Mustache. With River, your tiny sidekick.</p>`
+      : `<div class="evm-me">${crowd(v.me.avatar, 130)}</div><h2>${esc(v.me.name)}</h2><p class="center">Team Everyone. Weak, smelly, and there are a lot of you.</p>`;
+    let action;
+    if (iAmOne)
+      action = `<button class="evm-btn big go" ${v.crowdSize ? sendAttr('player', 'begin') : 'disabled'}>${v.crowdSize ? `Start the race! (${v.crowdSize} vs. you)` : 'Waiting for challengers…'}</button>
+        <button class="evm-btn ghost" ${sendAttr('player', 'unclaim')}>Actually, I'm not Mike</button>`;
+    else
+      action = `${picker ? lookPicker(v) : '<button class="evm-btn ghost" data-local="evm" data-picker="1">Change my character</button>'}
+        ${one ? `<p class="center">Waiting for ${esc(one.name)} to start the race. Watch the TV!</p>` : `<button class="evm-btn big" ${sendAttr('player', 'claim')}>💪 I'm Mike</button><p class="center small">Nobody is Mike yet.</p>`}`;
+    return `${logo(v, true)}${me}${action}`;
+  }
+
+  function resultCard(v, ctx) {
+    const { esc } = ctx;
+    const o = v.round.outcome;
+    const head = o.winner === 'draw' ? 'Nobody played!' : o.tie ? `It's a tie! ${esc(sideName(v, o.winner))} ${o.winner === 'one' ? 'gets' : 'get'} the roll.` : `${esc(sideName(v, o.winner))} ${o.winner === 'one' ? 'wins' : 'win'} it!`;
+    return `<div class="evm-result ${o.winner}">
+      <div class="head">${head}</div>
+      <div class="cmp"><div class="one"><small>👑 ${esc(oneName(v))}</small>${esc(o.cmp.one)}</div><div class="crowd"><small>👥 Everyone</small>${esc(o.cmp.crowd)}</div></div>
+      ${o.notes.map((n) => `<p>${esc(n)}</p>`).join('')}
+    </div>`;
+  }
+
+  function moveCard(v, ctx) {
+    const { esc } = ctx;
+    const m = v.round.move;
+    const who = esc(sideName(v, m.side));
+    return `<div class="evm-move ${m.side}"><div class="evm-die">${DICE[m.dice]}</div>
+      <div class="head">${who} rolled a ${m.dice}!</div>
+      ${m.effect ? `<div class="fx">${m.effect.icon} ${esc(m.effect.text)}</div>` : ''}
+      ${m.finished ? `<div class="fx">🏆 ${esc(sideName(v, v.winner))} crossed the finish line!</div>` : ''}
+    </div>`;
+  }
+
+  function phone(v, ctx) {
+    const { esc } = ctx;
+    const r = v.round;
+    const Lc = local(v);
+    if (v.phase === 'lobby') return phoneLobby(v, ctx);
+    if (v.phase === 'waiting')
+      return `${logo(v, true)}<div class="evm-card center"><div class="big">⏸️</div><p>${v.one && !v.one.connected ? `Waiting for ${esc(v.one.name)} to come back…` : 'Waiting for a challenger…'}</p><button class="evm-btn" ${sendAttr('player', 'start')}>Keep going</button></div>`;
+    if (v.phase === 'over') {
+      const iWon = v.winner === v.side;
+      return `${logo(v, true)}<div class="evm-over ${v.winner}"><div class="big">${iWon ? '🏆' : '😭'}</div><h2>${esc(sideName(v, v.winner))} ${v.winner === 'one' ? 'wins' : 'win'} the race!</h2>
+        <p>Games won: 👑 ${v.wins.one} · 👥 ${v.wins.crowd} · draws ${v.wins.draw}</p></div>
+        <button class="evm-btn big go" ${sendAttr('player', 'again')}>Rematch!</button>`;
+    }
+    const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
+    if (v.phase === 'intro')
+      return `${track(v)}${head}<div class="evm-card intro"><div class="huge-ico">${r.game.icon}</div><p>${esc(r.game.goal)}</p><div class="evm-ready">Starts in <span data-until="${r.playAt}"></span></div></div>`;
+    if (v.phase === 'play') return `${head}${r.done || Lc.sent ? lockedIn(v, ctx) : simpleStage(v, ctx)}`;
+    if (v.phase === 'result') {
+      const o = r.outcome;
+      const rollLine = !o.roller
+        ? `<p class="center">Nobody moves. Next game in <span data-until="${r.nextAt}"></span></p>`
+        : o.myRoll
+          ? `<button class="evm-btn big go roll" ${sendAttr('player', 'roll')}>🎲 ${o.bonus ? 'Roll again!' : 'Roll the dice!'}</button><p class="center small">Rolls by itself in <span data-until="${r.rollAt}"></span></p>`
+          : `<p class="center">🎲 ${esc(o.roller.name)} is rolling${o.winner === 'crowd' ? ' for Everyone' : ''}…</p>`;
+      return `${track(v)}${o.bonus ? '<div class="evm-card center"><b>🎲 Bonus roll!</b></div>' : resultCard(v, ctx)}${rollLine}`;
+    }
+    // moved
+    return `${moveCard(v, ctx)}${track(v)}<p class="center">${r.move.finished ? '' : r.move.again ? 'Bonus roll coming up…' : 'Next game in'} <span data-until="${r.nextAt}"></span></p>`;
+  }
+
+  // ---------- big screen ----------
+
+  // What the room looks at while phones are busy.
+  function tvPrompt(v, { esc }) {
+    const p = v.round.pub;
+    const name = esc(oneName(v));
+    switch (v.round.game.id) {
+      case 'trivia':
+        return `<div class="evm-q"><small>${esc(p.category)}</small>${esc(p.question)}</div><div class="evm-opts tvopts">${p.options.map((o) => `<div class="evm-opt">${esc(o)}</div>`).join('')}</div>`;
+      case 'mind':
+        return `<div class="evm-q">What is ${name} picking?</div><div class="evm-opts two"><div class="evm-opt c0">${esc(p.options[0])}</div><div class="evm-opt c1">${esc(p.options[1])}</div></div>`;
+      case 'read':
+        return `<div class="evm-q">${esc(p.prompt)}</div><div class="evm-opts two"><div class="evm-opt c0">${esc(p.options[0])}</div><div class="evm-opt c1">${esc(p.options[1])}</div></div>`;
+      case 'hide':
+        return `<div class="evm-q">${name} is hiding behind one of ${p.doors} doors…</div><div class="evm-doors tvdoors">${Array.from({ length: p.doors }, (_, i) => `<div class="evm-opt door">🚪<b>${i + 1}</b></div>`).join('')}</div>`;
+      case 'guess':
+        return `<div class="evm-q">${esc(p.question)}</div>`;
+      case 'scramble':
+        return `<div class="evm-q"><small>Unscramble it</small><span class="evm-letters">${esc(p.letters).split('').join(' ')}</span></div>`;
+      default:
+        return `<div class="evm-q">📱 Look at your phone!</div>`;
+    }
+  }
+
+  function tvPanel(v, ctx) {
+    const { esc } = ctx;
+    const r = v.round;
+    const host = ctx.role === 'host';
+    if (v.phase === 'waiting') return `<div class="evm-card center"><div class="big">⏸️</div><h2>${v.one && !v.one.connected ? `Waiting for ${esc(v.one.name)} to come back…` : 'Waiting for a challenger…'}</h2></div>`;
+    if (v.phase === 'over')
+      return `<div class="evm-over ${v.winner}"><div class="big">🏆</div><h2>${esc(sideName(v, v.winner))} ${v.winner === 'one' ? 'wins' : 'win'} the race!</h2>
+        <p>Games won: 👑 ${v.wins.one} · 👥 ${v.wins.crowd} · draws ${v.wins.draw}</p>
+        ${v.mvps && v.mvps.length ? `<p>Crowd heroes: ${v.mvps.map((m) => `${esc(m.name)} (${m.n})`).join(' · ')}</p>` : ''}
+        ${host ? `<button class="evm-btn big go" ${sendAttr('host', 'newRace')}>Rematch!</button>` : '<p>Tap Rematch on any phone.</p>'}</div>`;
+    const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
+    if (v.phase === 'intro') return `${head}<div class="evm-card intro"><div class="huge-ico">${r.game.icon}</div><p>${esc(r.game.goal)}</p><div class="evm-ready">Starts in <span data-until="${r.playAt}"></span></div></div>`;
+    if (v.phase === 'play') return `${head}<div class="evm-card">${tvPrompt(v, ctx)}<div class="evm-in">${r.oneIn ? '👑 ✅' : '👑 …'} &nbsp; 👥 ${r.in - (r.oneIn ? 1 : 0)} of ${r.of - (v.one && v.one.connected ? 1 : 0)} in</div></div>`;
+    if (v.phase === 'result') {
+      const o = r.outcome;
+      return `${head}${resultCard(v, ctx)}${o.roller ? `<div class="evm-rolling">🎲 ${esc(o.roller.name)}, ${o.bonus ? 'roll again' : 'roll the dice'}! <span data-until="${r.rollAt}"></span></div>` : `<div class="evm-rolling">Nobody moves. Next game in <span data-until="${r.nextAt}"></span></div>`}`;
+    }
+    return `${moveCard(v, ctx)}`;
+  }
+
+  function hostPanel(v, { esc, state }) {
+    const pill = (on, attrs, label) => `<button class="evm-seg ${on ? 'on' : ''}" ${attrs}>${label}</button>`;
+    return `<div class="evm-gear-panel">
+      <h3>Game controls</h3>
+      <div class="row"><span>Who is Mike?</span>${v.cast.map((c) => pill(c.one, sendAttr('host', 'setOne', { playerId: c.id }), esc(c.name))).join('') || '<i>nobody has joined</i>'}</div>
+      <div class="row"><span>Board length</span>${v.lengths.map((n) => pill(v.settings.length === n, sendAttr('host', 'settings', { length: n }), `${n} squares`)).join('')}</div>
+      <div class="row"><span>Keep it moving</span><button class="evm-seg" ${sendAttr('host', 'next')}>⏭ Skip the wait</button><button class="evm-seg" ${sendAttr('host', 'skip')}>🔁 Different game</button><button class="evm-seg" ${sendAttr('host', 'newRace')}>🏁 Restart race</button></div>
+      <div class="row"><span>Play now</span>${(v.minis || []).map((m) => `<button class="evm-seg" ${sendAttr('host', 'play', { game: m.id })}>${m.icon} ${esc(m.name)}</button>`).join('')}</div>
+      <div class="row"><span>Remove</span>${v.cast.map((c) => `<button class="evm-seg" data-remove="${c.id}" data-name="${esc(c.name)}">✕ ${esc(c.name)}</button>`).join('')}</div>
+      <div class="row"><button class="evm-seg danger" data-act="end-game">End the game for everyone</button><button class="evm-seg" data-local="evm" data-gear="0">Close</button></div>
+    </div>`;
+  }
+
+  function tv(v, ctx) {
+    const { esc, state } = ctx;
+    const host = ctx.role === 'host';
+    const join = `<div class="evm-join"><img src="/qr/${esc(state.code)}.svg" alt=""><div><small>Join on your phone</small><b>${esc(location.host)}</b><small>code</small><strong>${esc(state.code)}</strong></div></div>`;
+    const gearBtn = host ? `<button class="evm-gear" data-local="evm" data-gear="1" title="Game controls">⚙️</button>` : '';
+    if (v.phase === 'lobby') {
+      const ready = v.one && v.crowdSize > 0;
+      return `<section class="evm-tv lobby">${gearBtn}
+        <header>${logo(v)}${join}</header>
+        ${faceOff(v, ctx, 1.25)}
+        <div class="evm-start">${
+          host
+            ? `<button class="evm-btn big go" ${ready ? sendAttr('host', 'begin') : 'disabled'}>${ready ? 'Start the race!' : !v.one ? 'Waiting for someone to be Mike…' : 'Waiting for challengers…'}</button>`
+            : `<p>${ready ? `${esc(v.one.name)} starts the race from their phone.` : 'Waiting for players…'}</p>`
+        }</div>
+        ${gear && host ? hostPanel(v, ctx) : ''}
+      </section>`;
+    }
+    const cols = v.settings.length <= 20 ? 7 : v.settings.length <= 30 ? 8 : 9;
+    return `<section class="evm-tv">${gearBtn}
+      <header>${logo(v, true)}${track(v)}${join}</header>
+      <div class="evm-main">
+        <div class="evm-left">${board(v, cols)}${faceOff(v, ctx, 0.85)}</div>
+        <div class="evm-right">${tvPanel(v, ctx)}</div>
+      </div>
+      ${gear && host ? hostPanel(v, ctx) : ''}
+    </section>`;
+  }
+
+  window.GameViews.evm = {
+    art: { mike, river, crowd, LOOKS },
+    local(data, v) {
+      if (data.local !== 'evm') return;
+      if (data.gear !== undefined) gear = data.gear === '1';
+      if (data.picker !== undefined) picker = data.picker === '1';
+      if (data.chest !== undefined && v.round) {
+        const Lc = local(v);
+        const i = Number(data.chest);
+        const picks = Lc.trap || [];
+        Lc.trap = picks.includes(i) ? picks.filter((x) => x !== i) : picks.length < 2 ? [...picks, i] : picks;
+      }
+    },
+    player(v, ctx) {
+      cur = { v, ctx };
+      return `<section class="evm-phone side-${v.side}">${phone(v, ctx)}</section>`;
+    },
+    host: (v, ctx) => tv(v, ctx),
+    tv: (v, ctx) => tv(v, ctx),
+    mounted(v, ctx) {
+      if (ctx.role === 'player') cur = { v, ctx };
+      tick();
+    },
+  };
+})();

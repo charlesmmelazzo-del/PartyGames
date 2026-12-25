@@ -103,7 +103,7 @@ async function main() {
   try {
     // ---------- setup: host, phones, TV ----------
     const host = await device('Host');
-    await host.goto(base);
+    await host.goto(`${base}/?classic=1`);
     // The host plays too (with host controls in the Host menu) unless HOST_PLAYS=0.
     if (HOST_PLAYS) await host.fill('#host-name', 'Host');
     else await host.uncheck('#host-plays');

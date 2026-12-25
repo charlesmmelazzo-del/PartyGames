@@ -24,7 +24,7 @@ function createServer({ random } = {}) {
   app.get('/qr/:code.svg', async (req, res) => {
     const room = rooms.get(req.params.code);
     if (!room) return res.status(404).end();
-    const url = `${req.protocol}://${req.get('host')}/?code=${room.code}`;
+    const url = `${req.protocol}://${req.get('host')}/?code=${room.code}${room.mode === 'evm' ? '&g=evm' : ''}`;
     const svg = await QRCode.toString(url, { type: 'svg', margin: 1 });
     res.type('image/svg+xml').send(svg);
   });
@@ -99,9 +99,10 @@ function createServer({ random } = {}) {
       return room;
     };
 
-    on('host:create', ({ teamNames, plan }) => {
+    on('host:create', ({ teamNames, plan, mode }) => {
       const room = rooms.create({ teamNames });
-      if (plan) {
+      if (mode === 'evm') room.startEvm();
+      else if (plan) {
         try {
           room.setPlan(plan); // starts tonight's first game
         } catch (err) {
@@ -124,13 +125,13 @@ function createServer({ random } = {}) {
       return { ok: true, code: room.code, isPlayer: !!player, isHost };
     });
 
-    on('player:join', ({ code, name }) => {
+    on('player:join', ({ code, name, avatar }) => {
       const room = rooms.get(code);
       if (!room) throw new Error(`No game called "${String(code || '').toUpperCase()}"`);
       // A host joining their own game keeps their host role.
       const isHost = socket.data.code === room.code && socket.data.role === 'host';
       if (socket.data.code === room.code && socket.data.playerId) throw new Error('Already on a team');
-      const player = room.addPlayer(name);
+      const player = room.addPlayer(name, avatar);
       attach(socket, room, { role: isHost ? 'host' : 'player', playerId: player.id });
       return { code: room.code, playerId: player.id, playerToken: player.token, teamId: player.teamId };
     });
