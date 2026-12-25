@@ -195,3 +195,35 @@ const SCRAMBLE_WORDS = `
   .filter(Boolean);
 
 module.exports = { THIS_OR_THAT, WOULD_YOU_RATHER, NUMBERS, SCRAMBLE_WORDS };
+
+// Never Have I Ever: finishes the sentence "Never have I ever…". The crowd answers honestly,
+// the One guesses how many of them have.
+const NEVER_HAVE_I = [
+  'been on TV', 'broken a bone', 'gotten a speeding ticket', 'sung karaoke in public', 'been to Las Vegas', 'ridden a horse', 'gone skydiving or bungee jumping',
+  'fallen asleep at work', 'locked my keys in the car', 'met a celebrity', 'been in a food fight', 'gotten a tattoo', 'run a 5K or longer', 'been on a cruise',
+  'cried at a commercial', 'worked in a restaurant or bar', 'lied about my age', 'regifted a present', 'been kicked out of somewhere', 'gone a whole day without my phone',
+  'eaten food off the floor', 'pretended to know a song I did not know', 'sent a text to the wrong person', 'slept through an alarm for something important', 'been in a parade',
+  'won a contest or raffle', 'ghosted a group chat', 'been to another continent', 'ridden a motorcycle', 'gotten lost on a hike', 'shot a hole-in-one in mini golf',
+  'been the last one at a party', 'had a drink named after me', 'dyed my hair a wild color', 'been stuck in an elevator', 'milked a cow', 'played in a band',
+  'gone camping in a tent', 'caught a fish', 'been to a drive-in movie', 'eaten a whole pizza by myself', 'returned something I already used', 'been on a blind date',
+  'binged an entire season in one day', 'waved back at someone who was not waving at me', 'laughed so hard a drink came out my nose', 'forgotten my own phone number',
+  'been to a Cubs game', 'driven a stick shift', 'quit a job on the spot', 'gotten stitches', 'been to a wedding where I knew nobody', 'peeked at a present early',
+  'used a fake name at a coffee shop', 'walked into a glass door', 'taken a dance class',
+];
+
+module.exports.NEVER_HAVE_I = NEVER_HAVE_I;
+
+// Categories: a letter plus five of these. Answers have to start with the letter.
+const CATEGORIES = [
+  'A boy\'s name', 'A girl\'s name', 'An animal', 'A food', 'A drink', 'A city', 'A country', 'Something in a kitchen', 'Something in a bar', 'A job',
+  'A movie', 'A TV show', 'A band or singer', 'A sport or game', 'Something you wear', 'Something at the beach', 'A thing in a garage', 'A fruit or vegetable',
+  'A brand', 'A store', 'A candy or dessert', 'Something cold', 'Something hot', 'A hobby', 'Something at a wedding', 'A reason to be late', 'A thing in a purse',
+  'Something that smells', 'A color or shade', 'A famous person', 'A cartoon character', 'A school subject', 'Something round', 'Something sticky', 'A pizza topping',
+  'A cocktail or spirit', 'Something in a park', 'A thing you plug in', 'A holiday thing', 'A bad gift', 'Something in the sky', 'A vehicle', 'A body part',
+  'Something at a gym', 'A word you yell', 'A toy', 'Something in a hospital', 'A thing on a farm', 'A superpower', 'A breakfast food', 'Something you lose',
+  'A musical instrument', 'Something at a campsite', 'A thing with wheels', 'A restaurant', 'Something scary', 'A website or app', 'A thing in an office',
+];
+const CATEGORY_LETTERS = 'ABCDEFGHIJKLMNOPRSTW';
+
+module.exports.CATEGORIES = CATEGORIES;
+module.exports.CATEGORY_LETTERS = CATEGORY_LETTERS;

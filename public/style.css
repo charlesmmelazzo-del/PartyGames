@@ -689,3 +689,24 @@ button.evm-opt:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--in
 
 .mobber { display: flex; flex-direction: column; align-items: center; }
 html:has(body.evm) { background: #b7f0a0; }
+
+/* Draw It, Word Hunt, Categories, Never Have I Ever */
+#evm-canvas-slot { max-width: 420px; margin: 8px auto; }
+.evm-canvas { display: block; width: 100%; aspect-ratio: 1; background: #fff; border: 4px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink); touch-action: none; }
+.evm-feed { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0; }
+.evm-feed span { background: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 2px 10px; font-size: 0.9rem; text-decoration: line-through; text-decoration-color: #ff5d5d; }
+.evm-feed b { text-decoration: none; display: inline-block; }
+.evm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 340px; margin: 10px auto; }
+.evm-grid .tile { aspect-ratio: 1; display: grid; place-items: center; font-family: inherit; font-size: 2rem; font-weight: 700; color: var(--ink); background: #fffdf5; border: 4px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); touch-action: manipulation; user-select: none; -webkit-user-select: none; padding: 0; }
+.evm-grid .tile.on { background: #ffd23f; transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.evm-word { text-align: center; font-size: 1.8rem; font-weight: 700; letter-spacing: 0.08em; min-height: 2.6rem; margin-top: 6px; }
+.evm-letter { width: 96px; height: 96px; margin: 6px auto; display: grid; place-items: center; font-size: 4rem; font-weight: 700; background: #ff5d5d; color: #fff; border: 5px solid var(--ink); border-radius: 26px; box-shadow: 0 6px 0 var(--ink); transform: rotate(-4deg); }
+.evm-cat { display: block; margin: 8px 0; }
+.evm-cat input { margin-top: 2px; padding: 10px 12px; }
+.evm-catlist { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
+.evm-catlist span { background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 4px 12px; font-weight: 700; }
+.evm-opt.door b.n { font-size: 1.6rem; }
+.evm-result p.note { margin: 3px 0; }
+.evm-right #evm-canvas-slot { max-width: 24vw; }
+.evm-right .evm-grid.tvgrid { max-width: 20vw; } .evm-right .evm-grid .tile { font-size: 3vw; }
+.evm-right .evm-letter { width: 9vw; height: 9vw; font-size: 6vw; } .evm-right .evm-catlist span { font-size: 1.5vw; } .evm-right .evm-feed span { font-size: 1.3vw; }

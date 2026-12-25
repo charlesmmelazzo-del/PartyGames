@@ -44,7 +44,9 @@ test('board: start, finish, every mini-game on it, no two special squares in a r
     assert.strictEqual(b.length, length + 1);
     assert.strictEqual(b[0].kind, 'start');
     assert.strictEqual(b[length].kind, 'finish');
-    for (const id of Object.keys(evm.mini)) assert.ok(b.some((q) => q.kind === 'game' && q.id === id), `${id} missing at ${length}`);
+    const onBoard = b.filter((q) => q.kind === 'game').map((q) => q.id);
+    // Every game shows up once before any repeats (a short board can't fit them all).
+    assert.strictEqual(new Set(onBoard).size, Math.min(onBoard.length, Object.keys(evm.mini).length), `repeats too early at ${length}`);
     for (let i = 1; i < length; i++) assert.ok(!(b[i].kind === 'special' && b[i + 1].kind === 'special'));
     assert.ok(b.filter((q) => q.kind === 'special').length >= 4);
   }
@@ -77,12 +79,35 @@ test('every mini-game settles with random entries from both sides', () => {
   const entry = (game, role, r) =>
     ({
       trivia: { v: 1 }, mind: { v: 0 }, read: { v: 1 }, hide: { v: 2 }, trap: { v: role === 'one' ? [0, 3] : 1 }, rps: { v: 'rock' },
-      guess: { text: '1,950' }, count: { text: '30' }, tug: { v: 40 }, draw: { v: 310 }, memory: { v: 5 }, clock: { v: 420 }, scramble: { text: r.secret.word },
+      guess: { text: '1,950' }, count: { text: '30' }, tug: { v: 40 }, draw: { v: 310 }, memory: { v: 5 }, scramble: { text: r.secret.word },
+      hunt: { v: ['cat', 'zzzz'] }, never: { v: 1 }, cats: { v: r.pub.cats ? r.pub.cats.map(() => `${r.pub.letter}${role}`) : [] },
     })[game];
   for (const game of Object.keys(evm.mini)) {
     t.play(game);
     assert.strictEqual(t.s().phase, 'play', game);
     assert.ok(t.view().round.game.goal.includes('Mike') || !evm.mini[game].goal.includes('{one}'), 'goal names Mike');
+    if (game === 'sketch') {
+      const drawer = t.crowd.find((p) => p.id === t.s().round.drawerId);
+      assert.ok(drawer && t.view(drawer).round.word, 'the drawer sees the word');
+      assert.strictEqual(t.view(t.mike).round.word, undefined);
+      assert.throws(() => t.act(drawer, 'entry', { text: 'x' }), /drawing/);
+      t.act(t.mike, 'entry', { text: 'definitely wrong' });
+      assert.strictEqual(t.view().round.pub.feed.length, 1, 'wrong guesses show up');
+      t.act(t.mike, 'entry', { text: t.s().round.secret.word }); // Mike steals it
+      assert.strictEqual(t.s().round.outcome.winner, 'one');
+      continue;
+    }
+    if (game === 'fool') {
+      assert.throws(() => t.act(t.mike, 'entry', { v: 0 }), /crowd goes first/);
+      assert.throws(() => t.act(t.crowd[0], 'entry', { text: t.s().round.secret.answer }), /real answer/);
+      t.crowd.forEach((p, i) => t.act(p, 'entry', { text: `lie ${i % 2}` }));
+      assert.strictEqual(t.s().round.stage, 2);
+      const opts = t.view(t.mike).round.pub.options;
+      assert.strictEqual(opts.length, 3, 'the truth plus two different lies');
+      t.act(t.mike, 'entry', { v: t.s().round.secret.options.findIndex((o) => !o.real) });
+      assert.strictEqual(t.s().round.outcome.winner, 'crowd');
+      continue;
+    }
     for (const p of [t.mike, ...t.crowd]) t.act(p, 'entry', entry(game, p === t.mike ? 'one' : 'crowd', t.s().round));
     assert.strictEqual(t.s().phase, 'result', game);
     const o = t.view().round.outcome;
@@ -148,9 +173,31 @@ test('special squares and the finish line', () => {
 test('content: clean shapes, no repeats, scramble words have one answer', () => {
   for (const pair of DATA.THIS_OR_THAT) assert.ok(pair.length === 2 && pair[0] !== pair[1]);
   for (const w of DATA.WOULD_YOU_RATHER) assert.ok(w.length === 3 && w[1] !== w[2]);
+  assert.ok(DATA.NEVER_HAVE_I.length >= 40 && DATA.CATEGORIES.length >= 40);
   for (const [q, a] of DATA.NUMBERS) assert.ok(q.endsWith('?') && Number.isInteger(a) && a > 0, q);
   for (const list of [DATA.THIS_OR_THAT.map(String), DATA.WOULD_YOU_RATHER.map(String), DATA.NUMBERS.map((n) => n[0]), DATA.SCRAMBLE_WORDS]) assert.strictEqual(new Set(list).size, list.length);
   const sorted = DATA.SCRAMBLE_WORDS.map((w) => w.split('').sort().join(''));
   assert.strictEqual(new Set(sorted).size, sorted.length, 'two scramble words are anagrams of each other');
   for (const w of DATA.SCRAMBLE_WORDS) assert.ok(/^[a-z]{5,8}$/.test(w), w);
+});
+
+test('categories: Mike only scores answers the crowd did not also write; never have I ever counts the crowd', () => {
+  const t = setup(4);
+  t.begin();
+  t.play('cats');
+  const { letter, need } = t.s().round.pub;
+  assert.strictEqual(need, 2, 'four in the crowd: Mike needs 2 originals');
+  t.act(t.mike, 'entry', { v: [`${letter}one`, `${letter}two`, `${letter}three`, 'wrong letter', ''] });
+  t.act(t.crowd[0], 'entry', { v: [`${letter}ONE`, '', '', '', ''] }); // blocks his first
+  for (const p of t.crowd.slice(1)) t.act(p, 'entry', { v: [] });
+  assert.strictEqual(t.s().round.outcome.winner, 'one', '2 originals left');
+  t.play('never');
+  t.act(t.mike, 'entry', { v: 3 });
+  t.crowd.forEach((p, i) => t.act(p, 'entry', { v: i < 2 ? 1 : 0 }));
+  assert.strictEqual(t.s().round.outcome.winner, 'crowd', 'guessed 3, it was 2');
+  t.play('hunt');
+  const grid = t.s().round.pub.grid.toLowerCase();
+  t.act(t.mike, 'entry', { v: ['zzzzzz', grid.slice(0, 3)] });
+  assert.ok(t.s().round.entries[t.mike.id].v.score <= 1, 'made-up words score nothing');
+  t.room.clearTimers();
 });

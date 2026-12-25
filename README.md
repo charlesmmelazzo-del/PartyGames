@@ -122,7 +122,15 @@ Its own section of the site, with its own look. Pick **Everyone Vs. Mike** on th
 - **Nobody waits long.** The TV explains each game for 8 seconds, games last 12–35 seconds and end early once everyone is in, the dice roll themselves after 8 seconds, and a tie goes to whoever is behind, so somebody moves every round.
 - **Fair for any crowd size.** Skill games compare Mike with the crowd's average or middle score. The crowd's die goes to whoever did best that round.
 
-The 13 games: Trivia Showdown, Mind Reader, Read the Room, Hide & Seek, Booby Trap, Rock Paper Scissors, Closest Guess, Count 'Em, Tug of War, Quick Draw, Simon Says, Stop the Clock, Word Scramble. Rules are in `server/games/evm.js`; the questions and words are in `server/data/evm.js` (trivia uses the Trivia Board's questions). Team scores aren't used.
+The 17 games: Trivia Showdown, Mind Reader, Read the Room, Hide & Seek, Booby Trap, Rock Paper Scissors, Closest Guess, Count 'Em, Tug of War, Quick Draw, Simon Says, Word Scramble, and:
+
+- **Word Hunt.** A 4x4 letter grid. Tap touching letters to spell words; longer words score more. Mike's score against the crowd's average. Words are checked against an open dictionary ([an-array-of-english-words](https://github.com/words/an-array-of-english-words), MIT).
+- **Draw It.** One of the crowd draws (never Mike). Everyone types guesses. If the crowd gets it first they keep it; if Mike gets it first, he steals it.
+- **Fool Mike.** The crowd writes fake answers to a tough trivia question. Mike picks from the truth and up to three lies. Fool him and the crowd wins.
+- **Never Have I Ever.** The crowd answers honestly. Mike guesses how many of them have. Right and he wins (one off still counts with 6 or more in the crowd).
+- **Categories.** One letter, five categories. Mike's answers only count if nobody in the crowd wrote the same thing. He needs 3 originals against a small crowd, 2 against four or more.
+
+Rules are in `server/games/evm.js`; the questions, prompts and words are in `server/data/evm.js` (trivia and Fool Mike use the Trivia Board's questions, Draw It uses Pictionary's words). Team scores aren't used.
 
 ## Run locally
 

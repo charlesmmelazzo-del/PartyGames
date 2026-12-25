@@ -221,9 +221,121 @@ window.GameViews = window.GameViews || {};
         return `<div class="evm-q"><small>Unscramble it</small><span class="evm-letters">${esc(p.letters).split('').join(' ')}</span></div>
           <div class="evm-type"><input id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="Type the word"><button class="evm-btn" data-submit="${id}" data-action="entry">Go</button></div>`;
       }
+      case 'never':
+        return one
+          ? `<div class="evm-q"><small>Never have I ever…</small>${esc(p.prompt)}</div><p class="center"><b>How many of them HAVE?</b></p><div class="evm-doors">${Array.from({ length: p.max + 1 }, (_, i) => choiceBtn(i, `<b class="n">${i}</b>`, r.mine, 'door')).join('')}</div>`
+          : `<div class="evm-q"><small>Never have I ever…</small>${esc(p.prompt)}</div><div class="evm-opts two">${choiceBtn(1, '🙋 I have', r.mine, 'c0')}${choiceBtn(0, '😇 Never', r.mine, 'c1')}</div><p class="center small">Be honest. ${name} is guessing how many of you have.</p>`;
+      case 'fool': {
+        const q = `<div class="evm-q"><small>${esc(p.category)}</small>${esc(p.question)}</div>`;
+        if (r.stage === 1) {
+          if (one) return `${q}<div class="evm-locked"><div class="big">🤥</div><b>The crowd is writing lies…</b><p>Then you pick the real answer.</p></div>`;
+          const id = `evm-in-${String(Lc.n).replace(':', '-')}`;
+          return `${q}<p class="center"><b>Write a fake answer that ${name} will fall for.</b></p><div class="evm-type"><input id="${id}" autocomplete="off" maxlength="40" placeholder="A convincing lie"><button class="evm-btn" data-submit="${id}" data-action="entry">Send</button></div>`;
+        }
+        return one
+          ? `${q}<p class="center"><b>One is real. Which?</b></p><div class="evm-opts">${p.options.map((o, i) => choiceBtn(i, esc(o), r.mine)).join('')}</div>`
+          : `${q}<div class="evm-locked"><div class="big">🤞</div><b>${name} is choosing…</b><p>Watch the TV!</p></div>`;
+      }
+      case 'sketch': {
+        const id = `evm-in-${String(Lc.n).replace(':', '-')}`;
+        const feed = p.feed.length ? `<div class="evm-feed">${p.feed.map((f) => `<span><b>${esc(f.name)}:</b> ${esc(f.text)}</span>`).join('')}</div>` : '';
+        if (r.iDraw)
+          return `<div class="evm-q"><small>Draw this. No letters or numbers!</small>${esc(r.word)}</div><div id="evm-canvas-slot" class="mine"></div>
+            <div class="evm-segs"><button class="evm-seg ${tool === 'pen' ? 'on' : ''}" data-local="evm" data-tool="pen">✏️ Pen</button><button class="evm-seg ${tool === 'erase' ? 'on' : ''}" data-local="evm" data-tool="erase">🧽 Eraser</button></div>${feed}`;
+        return `<p class="center"><b>${esc(r.drawer.name)} is drawing.</b> ${one ? 'Guess it first to steal it!' : `Guess it before ${name} does!`}</p><div id="evm-canvas-slot"></div>
+          <div class="evm-type"><input id="${id}" autocomplete="off" autocapitalize="off" maxlength="40" placeholder="What is it?"><button class="evm-btn" data-submit="${id}" data-action="entry">Guess</button></div>${feed}`;
+      }
       default:
         return '<div id="evm-stage"></div>'; // the phone runs this one itself (see STAGES)
     }
+  }
+
+  // ---------- Draw It: one canvas that survives re-renders (like Pictionary's) ----------
+
+  const SIZE = 1000;
+  const PEN = { pen: 9, erase: 60 };
+  let canvas = null;
+  let g = null;
+  let canvasN = null;
+  let tool = 'pen';
+  let canDraw = false;
+  let penDown = false;
+  let lastPt = null;
+  let buffer = [];
+  let flushTimer = null;
+
+  function drawSeg(mode, pts) {
+    g.lineCap = g.lineJoin = 'round';
+    g.strokeStyle = g.fillStyle = mode === 'erase' ? '#fff' : '#1b1638';
+    g.lineWidth = PEN[mode];
+    g.beginPath();
+    if (pts.length === 1) {
+      g.arc(pts[0][0], pts[0][1], PEN[mode] / 2, 0, Math.PI * 2);
+      return g.fill();
+    }
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (const [x, y] of pts.slice(1)) g.lineTo(x, y);
+    g.stroke();
+  }
+  const wipe = () => {
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, SIZE, SIZE);
+  };
+  function flush() {
+    flushTimer = null;
+    if (!buffer.length || !cur) return;
+    cur.ctx.stream({ type: 'seg', n: canvasN, m: tool, p: lastPt ? [lastPt, ...buffer] : buffer });
+    lastPt = buffer[buffer.length - 1];
+    buffer = [];
+  }
+  function newCanvas() {
+    canvas = document.createElement('canvas');
+    canvas.width = canvas.height = SIZE;
+    canvas.className = 'evm-canvas';
+    g = canvas.getContext('2d');
+    wipe();
+    const at = (e) => {
+      const b = canvas.getBoundingClientRect();
+      return [Math.round(((e.clientX - b.left) / b.width) * SIZE), Math.round(((e.clientY - b.top) / b.height) * SIZE)];
+    };
+    const add = (e) => {
+      const pt = at(e);
+      const prev = buffer.length ? buffer[buffer.length - 1] : lastPt;
+      drawSeg(tool, prev ? [prev, pt] : [pt]);
+      buffer.push(pt);
+      if (!flushTimer) flushTimer = setTimeout(flush, 40);
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!canDraw) return;
+      e.preventDefault();
+      canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+      penDown = true;
+      lastPt = null;
+      add(e);
+    });
+    canvas.addEventListener('pointermove', (e) => penDown && canDraw && (e.preventDefault(), add(e)));
+    const up = () => {
+      if (!penDown) return;
+      penDown = false;
+      flush();
+      lastPt = null;
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+  }
+  // Put the canvas back into the page after a render.
+  function mountCanvas(v, ctx) {
+    const slot = document.getElementById('evm-canvas-slot');
+    if (!slot || !v.round) return;
+    const n = v.round.n;
+    if (canvasN !== n || !canvas) {
+      newCanvas();
+      canvasN = n;
+      if (v.round.strokes) ctx.stream({ type: 'sync' }); // joined or reloaded mid-drawing
+    }
+    canDraw = v.round.iDraw && v.phase === 'play';
+    canvas.classList.toggle('drawable', canDraw);
+    if (canvas.parentNode !== slot) slot.appendChild(canvas);
   }
 
   // What you see after your entry is in.
@@ -323,18 +435,68 @@ window.GameViews = window.GameViews || {};
       el.querySelector('#evm-simon-say').textContent = showing ? 'Watch…' : 'Your turn! Tap them back in order.';
     },
 
-    clock(el, r, t, now) {
-      const { target, hideAfter } = r.pub;
-      if (!L.t0) L.t0 = now + 600;
-      const e = Math.max(0, now - L.t0);
-      paint(el, 'clock', `<p class="center">Stop it at exactly <b>${target}.00</b> seconds</p><div class="evm-clock" id="evm-clock">0.00</div><button class="evm-mash stop" id="evm-stop">STOP</button>`, (root) =>
-        onPress(root, '#evm-stop', () => {
-          const at = Date.now() - L.t0;
-          if (at < 0) return;
-          submit(Math.round(Math.abs(at - target * 1000)), `You stopped at ${(at / 1000).toFixed(2)}s`);
-        }),
+    // Word Hunt: tap touching tiles to build a word, then add it to your list.
+    hunt(el, r, t) {
+      const p = r.pub;
+      const startMs = p.countdown * 1000;
+      const endMs = startMs + p.huntSeconds * 1000;
+      L.words = L.words || [];
+      L.path = L.path || [];
+      if (t < startMs) return paint(el, `c${Math.ceil((startMs - t) / 1000)}`, `<div class="evm-count">${Math.ceil((startMs - t) / 1000)}</div><p class="center">Find words in the grid…</p>`);
+      if (t >= endMs) return submit(L.words, `${L.words.length} word${L.words.length === 1 ? '' : 's'} sent`);
+      const word = () => L.path.map((i) => p.grid[i]).join('');
+      const refresh = (root) => {
+        root.querySelectorAll('.tile').forEach((b, i) => b.classList.toggle('on', L.path.includes(i)));
+        root.querySelector('#evm-word').textContent = word() || 'Tap letters';
+        root.querySelector('#evm-found').textContent = L.words.length ? L.words.join(' · ') : 'No words yet';
+      };
+      paint(
+        el,
+        'grid',
+        `<div class="evm-fuse"><i id="evm-fuse"></i></div><div class="evm-word" id="evm-word"></div>
+         <div class="evm-grid">${[...p.grid].map((c, i) => `<button class="tile" data-i="${i}">${c}</button>`).join('')}</div>
+         <div class="evm-segs"><button class="evm-seg" id="evm-clear">✗ Clear</button><button class="evm-seg on" id="evm-add">✓ Add word</button></div>
+         <p class="center small" id="evm-found"></p>`,
+        (root) => {
+          root.querySelectorAll('.tile').forEach((b) =>
+            b.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              const i = Number(b.dataset.i);
+              const last = L.path[L.path.length - 1];
+              if (last === i) L.path.pop(); // tap the last tile again to take it back
+              else if (!L.path.includes(i) && (last === undefined || (Math.abs((last % 4) - (i % 4)) <= 1 && Math.abs(Math.floor(last / 4) - Math.floor(i / 4)) <= 1))) L.path.push(i);
+              else L.path = [i]; // not touching: start a new word here
+              refresh(root);
+            }),
+          );
+          onPress(root, '#evm-clear', () => ((L.path = []), refresh(root)));
+          onPress(root, '#evm-add', () => {
+            const w = word();
+            if (w.length >= 3 && !L.words.includes(w)) L.words.push(w);
+            L.path = [];
+            refresh(root);
+          });
+          refresh(root);
+        },
       );
-      el.querySelector('#evm-clock').textContent = e < hideAfter * 1000 ? (e / 1000).toFixed(2) : '?.??';
+      const fuse = el.querySelector('#evm-fuse');
+      if (fuse) fuse.style.width = `${Math.max(0, (100 * (endMs - t)) / (endMs - startMs))}%`;
+    },
+
+    // Categories: five boxes; whatever is typed when time runs out is sent.
+    cats(el, r, t) {
+      const p = r.pub;
+      const read = () => [...el.querySelectorAll('input')].map((i) => i.value);
+      if (el.dataset.key === 'form') L.answers = read();
+      if (t >= p.typeSeconds * 1000) return submit(L.answers || [], 'Answers sent!');
+      paint(
+        el,
+        'form',
+        `<div class="evm-letter">${p.letter}</div><p class="center small">Every answer starts with <b>${p.letter}</b>.</p>
+         ${p.cats.map((c, i) => `<label class="evm-cat">${c}<input data-cat="${i}" autocomplete="off" maxlength="30" placeholder="${p.letter}…" value="${((L.answers || [])[i] || '').replace(/"/g, '&quot;')}"></label>`).join('')}
+         <button class="evm-btn go" id="evm-done">Done</button>`,
+        (root) => onPress(root, '#evm-done', () => submit(read(), 'Answers sent!')),
+      );
     },
 
     count(el, r, t) {
@@ -395,7 +557,7 @@ window.GameViews = window.GameViews || {};
     return `<div class="evm-result ${o.winner}">
       <div class="head">${head}</div>
       <div class="cmp"><div class="one"><small>👑 ${esc(oneName(v))}</small>${esc(o.cmp.one)}</div><div class="crowd"><small>👥 Everyone</small>${esc(o.cmp.crowd)}</div></div>
-      ${o.notes.map((n) => `<p>${esc(n)}</p>`).join('')}
+      ${o.notes.map((n) => `<p class="note">${esc(n)}</p>`).join('')}
     </div>`;
   }
 
@@ -426,7 +588,7 @@ window.GameViews = window.GameViews || {};
     const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
     if (v.phase === 'intro')
       return `${track(v)}${head}<div class="evm-card intro"><div class="huge-ico">${r.game.icon}</div><p>${esc(r.game.goal)}</p><div class="evm-ready">Starts in <span data-until="${r.playAt}"></span></div></div>`;
-    if (v.phase === 'play') return `${head}${r.done || Lc.sent ? lockedIn(v, ctx) : simpleStage(v, ctx)}`;
+    if (v.phase === 'play') return `${head}${(r.done || Lc.sent) && !(r.game.id === 'fool' && r.stage === 2) ? lockedIn(v, ctx) : simpleStage(v, ctx)}`;
     if (v.phase === 'result') {
       const o = r.outcome;
       const rollLine = !o.roller
@@ -459,6 +621,19 @@ window.GameViews = window.GameViews || {};
         return `<div class="evm-q">${esc(p.question)}</div>`;
       case 'scramble':
         return `<div class="evm-q"><small>Unscramble it</small><span class="evm-letters">${esc(p.letters).split('').join(' ')}</span></div>`;
+      case 'never':
+        return `<div class="evm-q"><small>Never have I ever…</small>${esc(p.prompt)}</div><p class="center">Crowd: answer honestly. ${name}: how many of them have?</p>`;
+      case 'fool':
+        return `<div class="evm-q"><small>${esc(p.category)}</small>${esc(p.question)}</div>${
+          v.round.stage === 1 ? `<p class="center">The crowd is writing lies…</p>` : `<p class="center"><b>${name}, one of these is real:</b></p><div class="evm-opts tvopts">${p.options.map((o) => `<div class="evm-opt">${esc(o)}</div>`).join('')}</div>`
+        }`;
+      case 'sketch':
+        return `<p class="center"><b>${esc(v.round.drawer.name)} is drawing.</b> Crowd guesses to keep it. ${name} guesses to steal it.</p><div id="evm-canvas-slot"></div>
+          ${p.feed.length ? `<div class="evm-feed">${p.feed.map((f) => `<span><b>${esc(f.name)}:</b> ${esc(f.text)}</span>`).join('')}</div>` : ''}`;
+      case 'hunt':
+        return `<div class="evm-grid tvgrid">${[...p.grid].map((c) => `<div class="tile">${c}</div>`).join('')}</div><p class="center">Spell words on your phone by tapping touching letters.</p>`;
+      case 'cats':
+        return `<div class="evm-letter">${p.letter}</div><div class="evm-catlist">${p.cats.map((c) => `<span>${esc(c)}</span>`).join('')}</div><p class="center">${name} needs <b>${p.need}</b> answers nobody in the crowd also wrote.</p>`;
       default:
         return `<div class="evm-q">📱 Look at your phone!</div>`;
     }
@@ -476,7 +651,7 @@ window.GameViews = window.GameViews || {};
         ${host ? `<button class="evm-btn big go" ${sendAttr('host', 'newRace')}>Rematch!</button>` : '<p>Tap Rematch on any phone.</p>'}</div>`;
     const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
     if (v.phase === 'intro') return `${head}<div class="evm-card intro"><div class="huge-ico">${r.game.icon}</div><p>${esc(r.game.goal)}</p><div class="evm-ready">Starts in <span data-until="${r.playAt}"></span></div></div>`;
-    if (v.phase === 'play') return `${head}<div class="evm-card">${tvPrompt(v, ctx)}<div class="evm-in">${r.oneIn ? '👑 ✅' : '👑 …'} &nbsp; 👥 ${r.in - (r.oneIn ? 1 : 0)} of ${r.of - (v.one && v.one.connected ? 1 : 0)} in</div></div>`;
+    if (v.phase === 'play') return `${head}<div class="evm-card">${tvPrompt(v, ctx)}${['sketch'].includes(r.game.id) ? '' : `<div class="evm-in">${r.oneUp ? `${r.oneIn ? '👑 ✅' : '👑 …'} &nbsp; ` : ''}${r.of - (r.oneUp ? 1 : 0) > 0 ? `👥 ${r.in - (r.oneIn ? 1 : 0)} of ${r.of - (r.oneUp ? 1 : 0)} in` : ''}</div>`}</div>`;
     if (v.phase === 'result') {
       const o = r.outcome;
       return `${head}${resultCard(v, ctx)}${o.roller ? `<div class="evm-rolling">🎲 ${esc(o.roller.name)}, ${o.bonus ? 'roll again' : 'roll the dice'}! <span data-until="${r.rollAt}"></span></div>` : `<div class="evm-rolling">Nobody moves. Next game in <span data-until="${r.nextAt}"></span></div>`}`;
@@ -532,6 +707,7 @@ window.GameViews = window.GameViews || {};
       if (data.local !== 'evm') return;
       if (data.gear !== undefined) gear = data.gear === '1';
       if (data.picker !== undefined) picker = data.picker === '1';
+      if (data.tool) tool = data.tool === 'erase' ? 'erase' : 'pen';
       if (data.chest !== undefined && v.round) {
         const Lc = local(v);
         const i = Number(data.chest);
@@ -546,8 +722,16 @@ window.GameViews = window.GameViews || {};
     host: (v, ctx) => tv(v, ctx),
     tv: (v, ctx) => tv(v, ctx),
     mounted(v, ctx) {
-      if (ctx.role === 'player') cur = { v, ctx };
+      cur = { v, ctx };
+      mountCanvas(v, ctx);
       tick();
+    },
+    onStream(msg) {
+      if (!canvas || msg.n !== canvasN) return;
+      if (msg.type === 'sync') {
+        wipe();
+        for (const s of msg.segments) drawSeg(s.m, s.p);
+      } else if (msg.type === 'seg') drawSeg(msg.m, msg.p);
     },
   };
 })();

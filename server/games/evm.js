@@ -16,6 +16,18 @@
 const trivia = require('./trivia');
 const cleanAvatar = (a) => require('../rooms').cleanAvatar(a); // looked up late: rooms.js loads this file
 const DATA = require('../data/evm');
+const pictionary = require('./pictionary');
+
+// The dictionary for Word Hunt (an-array-of-english-words, MIT license), loaded on first use.
+let DICT = null;
+function dict() {
+  if (!DICT) {
+    const mask = (w) => [...w].reduce((m, c) => m | (1 << (c.charCodeAt(0) - 97)), 0);
+    const words = require('an-array-of-english-words').filter((w) => w.length >= 3 && w.length <= 10);
+    DICT = { set: new Set(words), list: words.filter((w) => w.length <= 6).map((w) => [w, mask(w)]) };
+  }
+  return DICT;
+}
 
 const INTRO_MS = 8000; // "next game is..." before it starts
 const ROLL_MS = 8000; // the winner has this long to tap Roll before the die rolls itself
@@ -336,18 +348,6 @@ const MINI = {
     resolve: (r, one, crowd) => versus({ one, crowd, show: (n) => `${n} of ${r.pub.seq.length}`, crowdLabel: 'average', bestNote: 'Best memory' }),
   },
 
-  clock: {
-    name: 'Stop the Clock',
-    icon: '⏱️',
-    seconds: 14,
-    goal: "The clock hides after 2 seconds. Stop it as close to the target as you can. {one} against the crowd's middle miss.",
-    setup(api) {
-      return { pub: { target: pickFrom([4, 5, 6, 7], api.random), hideAfter: 2 } };
-    },
-    parse: (p) => int(p.v, 0, 60000, 'Bad time'),
-    resolve: (r, one, crowd) => versus({ one, crowd, lower: true, middle: median, show: (ms) => `off by ${(ms / 1000).toFixed(2)}s`, crowdLabel: 'middle miss', bestNote: 'Closest' }),
-  },
-
   scramble: {
     name: 'Word Scramble',
     icon: '🔤',
@@ -384,6 +384,209 @@ const MINI = {
     },
   },
 };
+
+
+// ----- Word Hunt (a 4x4 letter grid; words run through touching tiles, each tile once) -----
+
+const HUNT_LETTERS = 'eeeeeeeeeeeeaaaaaaaaaiiiiiiiioooooooonnnnnnrrrrrrttttttllllssssuuuuddddgggbbccmmppffhhvvwwyykx';
+const HUNT_POINTS = (len) => (len <= 4 ? 1 : len === 5 ? 2 : len === 6 ? 3 : len === 7 ? 5 : 11);
+
+function onGrid(grid, word) {
+  const walk = (i, k, used) => {
+    if (grid[i] !== word[k] || used & (1 << i)) return false;
+    if (k === word.length - 1) return true;
+    const r = Math.floor(i / 4);
+    const c = i % 4;
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dc = -1; dc <= 1; dc++) {
+        const rr = r + dr;
+        const cc = c + dc;
+        if ((dr || dc) && rr >= 0 && rr < 4 && cc >= 0 && cc < 4 && walk(rr * 4 + cc, k + 1, used | (1 << i))) return true;
+      }
+    return false;
+  };
+  for (let i = 0; i < 16; i++) if (walk(i, 0, 0)) return true;
+  return false;
+}
+
+// A few random grids; keep the one with the most words in it, so nobody stares at a dud.
+function makeGrid(random) {
+  const d = dict();
+  let best = null;
+  for (let tries = 0; tries < 4; tries++) {
+    const grid = Array.from({ length: 16 }, () => pickFrom(HUNT_LETTERS, random)).join('');
+    const gridMask = [...grid].reduce((m, c) => m | (1 << (c.charCodeAt(0) - 97)), 0);
+    let n = 0;
+    for (const [w, m] of d.list) if (!(m & ~gridMask) && onGrid(grid, w)) n++;
+    if (!best || n > best.n) best = { grid, n };
+  }
+  return best.grid;
+}
+
+Object.assign(MINI, {
+  hunt: {
+    name: 'Word Hunt',
+    icon: '🔠',
+    seconds: 46,
+    goal: "Tap touching letters to spell words. Longer words score more. {one}'s score goes up against the crowd's average.",
+    setup(api) {
+      return { pub: { grid: makeGrid(api.random).toUpperCase(), countdown: 3, huntSeconds: 40 } };
+    },
+    parse(p, role, r) {
+      const grid = r.pub.grid.toLowerCase();
+      const words = [...new Set((Array.isArray(p.v) ? p.v : []).slice(0, 80).map((w) => String(w).toLowerCase()))].filter((w) => /^[a-z]{3,10}$/.test(w) && dict().set.has(w) && onGrid(grid, w));
+      return { score: sum(words.map((w) => HUNT_POINTS(w.length))), n: words.length, best: words.sort((a, b) => b.length - a.length)[0] || '' };
+    },
+    resolve(r, one, crowd) {
+      const crowdScore = round1(avg(crowd.map((e) => e.v.score)));
+      const top = Math.max(...crowd.map((e) => e.v.score));
+      const longest = [one, ...crowd].filter((e) => e.v.best).sort((a, b) => b.v.best.length - a.v.best.length)[0];
+      return {
+        winner: one.v.score > crowdScore ? 'one' : crowdScore > one.v.score ? 'crowd' : 'draw',
+        cmp: { one: `${plural(one.v.score, 'point')} (${plural(one.v.n, 'word')})`, crowd: `${plural(crowdScore, 'point')} (average)` },
+        notes: longest ? [`Best word: ${longest.v.best.toUpperCase()} (${longest.name})`] : ['Nobody found a real word!'],
+        best: ids(crowd.filter((e) => e.v.score === top)),
+      };
+    },
+  },
+
+  sketch: {
+    name: 'Draw It',
+    icon: '🎨',
+    seconds: 50,
+    needs: 2, // someone to draw and someone to guess
+    instant: true, // over the moment anybody gets it
+    noForfeit: true,
+    goal: 'One of the crowd draws. Everyone types guesses. If the crowd gets it first they keep it. If {one} gets it first, {one} steals it!',
+    setup(api, ctx) {
+      const turns = (api.memory.evmDrew = api.memory.evmDrew || {});
+      const drawer = shuffle([...ctx.players], api.random).sort((a, b) => (turns[a.id] || 0) - (turns[b.id] || 0))[0];
+      turns[drawer.id] = (turns[drawer.id] || 0) + 1;
+      const words = pictionary.words.filter((w) => ['Easy', 'Medium'].includes(w.category)).map((w) => w.word);
+      return { pub: { drawer: { id: drawer.id, name: drawer.name }, feed: [] }, secret: { word: fresh(api, 'sketch', words) }, drawerId: drawer.id };
+    },
+    parse(p, role, r, player) {
+      const text = String(p.text ?? p.v ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!text) throw new Error('Type a guess');
+      if (pictionary.isRight(text, r.secret.word)) return true;
+      r.pub.feed = [...r.pub.feed, { name: player.name, text }].slice(-5); // wrong guesses show on every screen
+      return undefined;
+    },
+    resolve(r, one, crowd) {
+      const first = [...crowd].sort((a, b) => a.at - b.at)[0];
+      const steal = one && (!first || one.at < first.at);
+      return {
+        winner: steal ? 'one' : first ? 'crowd' : 'draw',
+        cmp: { one: steal ? `Stole it in ${secs(one.at)}!` : "Didn't get it", crowd: first && !steal ? `${first.name} got it in ${secs(first.at)}` : steal ? 'Robbed' : "Didn't get it" },
+        notes: [`${r.pub.drawer.name} was drawing: ${r.secret.word.toUpperCase()}`],
+        best: first ? [first.id] : [],
+      };
+    },
+  },
+
+  fool: {
+    name: 'Fool Mike',
+    icon: '🤥',
+    seconds: 30,
+    seconds2: 18,
+    stages: 2, // first the crowd writes lies, then the One picks
+    noForfeit: true,
+    goal: "The crowd writes fake answers to a tough question. Then {one} has to pick the real one out of the lies. Fool {one} and the crowd wins.",
+    setup(api) {
+      const seen = new Set((api.memory.triviaSeen = api.memory.triviaSeen || []));
+      const pool = trivia.questions.flatMap((q, i) => (q.level >= 3 ? [i] : []));
+      const left = pool.filter((i) => !seen.has(i));
+      const i = pickFrom(left.length ? left : pool, api.random);
+      api.memory.triviaSeen.push(i);
+      const q = trivia.questions[i];
+      return { pub: { category: q.category, question: q.question }, secret: { answer: q.answers[q.correct] } };
+    },
+    parse(p, role, r) {
+      if (r.stage === 2) return int(p.v, 0, r.pub.options.length - 1);
+      const text = String(p.text ?? p.v ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (text.length < 1) throw new Error('Write a fake answer');
+      if (pictionary.isRight(text, r.secret.answer)) throw new Error("That's the real answer! Write a lie.");
+      return text;
+    },
+    // Up to three different lies go in with the truth, shuffled and in capitals so handwriting doesn't give them away.
+    advance(r, lies, api) {
+      const unique = [];
+      for (const e of shuffle([...lies], api.random)) if (!unique.some((u) => u.text.toLowerCase() === e.v.toLowerCase())) unique.push({ text: e.v, by: e.id, name: e.name });
+      if (!unique.length) return false;
+      r.secret.options = shuffle([{ text: r.secret.answer, real: true }, ...unique.slice(0, 3)], api.random);
+      r.pub = { ...r.pub, options: r.secret.options.map((o) => o.text.toUpperCase()) };
+      return true;
+    },
+    resolve(r, one) {
+      const opts = r.secret.options;
+      const truth = [`The real answer: ${r.secret.answer}`];
+      if (!opts) return { winner: 'one', cmp: { one: 'Nothing to fall for', crowd: 'Nobody wrote a lie' }, notes: truth, best: [] };
+      if (!one) return { winner: 'crowd', cmp: { one: 'Froze up', crowd: 'Lies ready to go' }, notes: truth, best: opts.filter((o) => o.by).map((o) => o.by) };
+      const pick = opts[one.v];
+      return {
+        winner: pick.real ? 'one' : 'crowd',
+        cmp: { one: `${pick.real ? '✓' : '✗'} Picked ${pick.text.toUpperCase()}`, crowd: pick.real ? 'Not fooled' : `Fooled by ${pick.name}!` },
+        notes: truth,
+        best: pick.real ? [] : [pick.by],
+      };
+    },
+  },
+
+  cats: {
+    name: 'Categories',
+    icon: '🗂️',
+    seconds: 48,
+    goal: "One letter, five categories. Everyone writes answers that start with the letter. {one}'s answer only counts if nobody in the crowd wrote the same thing. The bigger the crowd, the fewer {one} needs.",
+    setup(api, ctx) {
+      const cats = shuffle([...DATA.CATEGORIES], api.random).slice(0, 5);
+      // Harder for Mike, not impossible: 3 originals against a small crowd, 2 against four or more.
+      return { pub: { letter: pickFrom(DATA.CATEGORY_LETTERS, api.random), cats, need: ctx.crowd >= 4 ? 2 : 3, typeSeconds: 45 } };
+    },
+    parse(p, role, r) {
+      const list = Array.isArray(p.v) ? p.v : [];
+      return r.pub.cats.map((_, i) => {
+        const text = String(list[i] ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
+        return text.length >= 2 && text[0].toUpperCase() === r.pub.letter ? text : '';
+      });
+    },
+    resolve(r, one, crowd) {
+      const rows = r.pub.cats.map((cat, i) => {
+        const mine = one.v[i];
+        const blockers = mine ? crowd.filter((e) => e.v[i] && pictionary.isRight(e.v[i], mine)) : [];
+        return { cat, mine, blockers };
+      });
+      const originals = rows.filter((x) => x.mine && !x.blockers.length);
+      const blocks = rows.flatMap((x) => x.blockers);
+      return {
+        winner: originals.length >= r.pub.need ? 'one' : 'crowd',
+        cmp: { one: `${originals.length} original (needed ${r.pub.need})`, crowd: `Blocked ${rows.filter((x) => x.blockers.length).length}, ${rows.filter((x) => !x.mine).length} left blank` },
+        notes: rows.map((x) => `${x.cat}: ${x.mine ? `${x.mine}${x.blockers.length ? ` ✗ (${x.blockers.map((e) => e.name).join(', ')} too)` : ' ✓'}` : '—'}`),
+        best: blocks.length ? ids(blocks) : ids(crowd),
+      };
+    },
+  },
+
+  never: {
+    name: 'Never Have I Ever',
+    icon: '🙈',
+    seconds: 18,
+    goal: 'Everyone answers honestly: have you, or never? {one} guesses how many of the crowd HAVE. Get it right and {one} wins.',
+    setup(api, ctx) {
+      return { pub: { prompt: fresh(api, 'never', DATA.NEVER_HAVE_I), max: ctx.crowd } };
+    },
+    parse: (p, role, r) => (role === 'one' ? int(p.v, 0, r.pub.max) : int(p.v, 0, 1)),
+    resolve(r, one, crowd) {
+      const have = crowd.filter((e) => e.v === 1);
+      const slack = crowd.length >= 6 ? 1 : 0; // a big crowd is hard to call exactly
+      return {
+        winner: Math.abs(one.v - have.length) <= slack ? 'one' : 'crowd',
+        cmp: { one: `Guessed ${one.v}`, crowd: `${have.length} of ${crowd.length} have` },
+        notes: [have.length ? `Guilty: ${have.map((e) => e.name).join(', ')}` : 'Nobody has!', ...(slack ? ['With 6 or more in the crowd, one off still counts.'] : [])],
+        best: ids(crowd),
+      };
+    },
+  },
+});
 
 for (const [id, def] of Object.entries(MINI)) def.id = id;
 const MINI_IDS = Object.keys(MINI);
@@ -472,37 +675,68 @@ function startRound(state, api, gameId) {
   }
   let id = gameId || state.queued;
   state.queued = null;
-  if (!MINI[id]) {
-    const choices = MINI_IDS.filter((g) => g !== state.lastGame);
-    id = pickFrom(choices, api.random);
-  }
+  const online = crowdOnline(state, api);
+  const fits = (g) => MINI[g] && (MINI[g].needs || 1) <= online.length;
+  if (!fits(id)) id = pickFrom(MINI_IDS.filter((g) => g !== state.lastGame && fits(g)), api.random);
   const def = MINI[id];
-  const made = def.setup(api, { crowd: crowdOnline(state, api).length });
+  const made = def.setup(api, { crowd: online.length, players: online });
   state.roundNo++;
   state.lastGame = id;
-  state.round = { n: state.roundNo, game: id, pub: made.pub || {}, secret: made.secret || {}, entries: {}, playAt: now() + INTRO_MS, startedAt: null, endsAt: null, outcome: null, move: null, rollAt: null, nextAt: null };
+  state.round = { n: state.roundNo, game: id, pub: made.pub || {}, secret: made.secret || {}, entries: {}, stage: 1, drawerId: made.drawerId || null, segments: [], playAt: now() + INTRO_MS, startedAt: null, endsAt: null, outcome: null, move: null, rollAt: null, nextAt: null };
   state.phase = 'intro';
   later(state, api, INTRO_MS, 'intro', () => beginPlay(state, api));
 }
 
+// Starts the clock for the current stage of the round.
+function runClock(state, api, seconds) {
+  const r = state.round;
+  r.startedAt = now();
+  const stamp = (r.endsAt = r.startedAt + seconds * 1000);
+  later(state, api, seconds * 1000 + GRACE_MS, 'play', () => r.endsAt === stamp && stageDone(state, api));
+}
+
 function beginPlay(state, api) {
+  state.phase = 'play';
+  runClock(state, api, MINI[state.round.game].seconds);
+}
+
+// Who is expected to send something in right now.
+function expected(state, api) {
   const r = state.round;
   const def = MINI[r.game];
-  r.startedAt = now();
-  r.endsAt = r.startedAt + def.seconds * 1000;
-  state.phase = 'play';
-  later(state, api, def.seconds * 1000 + GRACE_MS, 'play', () => settle(state, api));
+  const one = theOne(state, api);
+  const crowd = crowdOnline(state, api).filter((p) => p.id !== r.drawerId);
+  if (def.stages === 2) return r.stage === 1 ? crowd : one && one.connected ? [one] : [];
+  return [...(one && one.connected ? [one] : []), ...crowd];
+}
+
+// Everyone is in, or time is up: a two-stage game moves to its second stage, anything else is settled.
+function stageDone(state, api) {
+  const r = state.round;
+  const def = MINI[r.game];
+  if (def.stages === 2 && r.stage === 1) {
+    const lies = crowdOf(state, api).filter((p) => r.entries[p.id]).map((p) => ({ id: p.id, name: p.name, ...r.entries[p.id] }));
+    if (def.advance(r, lies, api)) {
+      r.stage = 2;
+      r.entries = {};
+      return runClock(state, api, def.seconds2);
+    }
+  }
+  settle(state, api);
 }
 
 function addEntry(state, player, payload, api) {
   const r = state.round;
+  const def = MINI[r.game];
   if (state.phase !== 'play') throw new Error('Too late');
-  if (r.entries[player.id]) return; // one entry each; a repeat tap changes nothing
+  if (player.id === r.drawerId) throw new Error("You're drawing!");
   const role = player.id === state.oneId ? 'one' : 'crowd';
-  const v = MINI[r.game].parse(payload || {}, role, r);
+  if (def.stages === 2 && (r.stage === 1) === (role === 'one')) throw new Error(r.stage === 1 ? 'Hang on, the crowd goes first' : "It's out of your hands now");
+  if (r.entries[player.id]) return; // one entry each; a repeat tap changes nothing
+  const v = def.parse(payload || {}, role, r, player);
+  if (v === undefined) return; // a wrong guess in a keep-guessing game
   r.entries[player.id] = { v, at: now() - r.startedAt };
-  const waitingOn = [theOne(state, api), ...crowdOnline(state, api)].filter((p) => p && p.connected && !r.entries[p.id]);
-  if (!waitingOn.length) settle(state, api);
+  if (def.instant || !expected(state, api).some((p) => !r.entries[p.id])) stageDone(state, api);
 }
 
 function settle(state, api) {
@@ -635,12 +869,28 @@ module.exports = {
     return state;
   },
 
+  // Pen strokes for Draw It travel here instead of through a full update of every screen.
+  onStream(state, msg, viewer) {
+    const r = state.round;
+    if (!r || !r.drawerId) return null;
+    if (msg.type === 'sync') return { reply: { type: 'sync', n: r.n, segments: r.segments } };
+    if (msg.type !== 'seg' || state.phase !== 'play' || !viewer.player || viewer.player.id !== r.drawerId || msg.n !== r.n) return null;
+    const pts = Array.isArray(msg.p) ? msg.p.slice(0, 200) : [];
+    if (!pts.length || pts.some((pt) => !Array.isArray(pt) || pt.length !== 2 || !pt.every((c) => Number.isFinite(c) && c >= -50 && c <= 1050))) return null;
+    if (r.segments.length >= 4000) return null;
+    const seg = { m: msg.m === 'erase' ? 'erase' : 'pen', p: pts.map(([x, y]) => [Math.round(x), Math.round(y)]) };
+    r.segments.push(seg);
+    return { broadcast: { type: 'seg', n: r.n, ...seg } };
+  },
+
   onPlayerJoined(state, player, api) {
     if (state.phase === 'waiting') startRound(state, api);
   },
 
   onPlayerRemoved(state, player, api) {
     if (state.round) delete state.round.entries[player.id];
+    // The artist left mid-drawing: call it off and play something else.
+    if (state.round && state.round.drawerId === player.id && ['intro', 'play'].includes(state.phase) && player.id !== state.oneId) return startRound(state, api);
     if (player.id !== state.oneId) return;
     state.oneId = null;
     state.started = false;
@@ -703,7 +953,7 @@ module.exports = {
         return;
       case 'next': // keep things moving, whatever we're waiting on
         if (state.phase === 'intro') return beginPlay(state, api);
-        if (state.phase === 'play') return settle(state, api);
+        if (state.phase === 'play') return stageDone(state, api);
         if (state.phase === 'result') return r.outcome.rollerId ? roll(state, api) : startRound(state, api);
         if (state.phase === 'moved') return afterMove(state, api);
         return;
@@ -766,11 +1016,18 @@ module.exports = {
     const r = state.round;
     if (!r) return v;
     const def = MINI[r.game];
-    const waiting = [one, ...crowdOnline(state, api)].filter((p) => p && p.connected);
+    const waiting = expected(state, api);
+    const drawer = r.drawerId && byId(api, r.drawerId);
     v.round = {
       n: r.n,
       game: { id: def.id, name: def.name, icon: def.icon, goal: text(def.goal), seconds: def.seconds },
       pub: r.pub,
+      stage: r.stage,
+      drawer: drawer ? { id: drawer.id, name: drawer.name } : null,
+      iDraw: !!(me && me.id === r.drawerId),
+      // Only the person drawing sees the word.
+      word: me && me.id === r.drawerId && state.phase === 'play' ? r.secret.word : undefined,
+      strokes: r.segments.length,
       playAt: r.playAt,
       startedAt: r.startedAt,
       endsAt: r.endsAt,
@@ -780,6 +1037,7 @@ module.exports = {
       in: waiting.filter((p) => r.entries[p.id]).length,
       of: waiting.length,
       oneIn: !!(one && r.entries[one.id]),
+      oneUp: waiting.some((p) => p.id === state.oneId),
     };
     if (r.outcome && state.phase !== 'intro' && state.phase !== 'play') {
       const roller = r.outcome.rollerId && byId(api, r.outcome.rollerId);
