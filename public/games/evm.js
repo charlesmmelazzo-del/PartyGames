@@ -822,7 +822,9 @@ window.GameViews = window.GameViews || {};
     const { esc, state } = ctx;
     const host = ctx.role === 'host';
     const join = `<div class="evm-join"><img src="/qr/${esc(state.code)}.svg" alt=""><div><small>Join on your phone</small><b>${esc(location.host)}</b><small>code</small><strong>${esc(state.code)}</strong></div></div>`;
-    const gearBtn = host ? `<button class="evm-gear" data-local="evm" data-gear="1" title="Game controls">⚙️</button>` : '';
+    // Full screen is for the big screen (host TV or an extra TV); hidden where the browser can't do it.
+    const fsBtn = canFullscreen() ? `<button class="evm-gear evm-fs" data-evm-fullscreen title="Full screen">⛶</button>` : '';
+    const gearBtn = `${fsBtn}${host ? `<button class="evm-gear" data-local="evm" data-gear="1" title="Game controls">⚙️</button>` : ''}`;
     if (v.phase === 'lobby') {
       const ready = v.one && v.crowdSize > 0;
       return `<section class="evm-tv lobby">${gearBtn}
@@ -852,6 +854,19 @@ window.GameViews = window.GameViews || {};
       ${gear && host ? hostPanel(v, ctx) : ''}
     </section>`;
   }
+
+  // Full screen button: fills the TV with the game, tap again (or press Esc) to leave.
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function canFullscreen() {
+    const d = document.documentElement;
+    return !!(d.requestFullscreen || d.webkitRequestFullscreen);
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-evm-fullscreen]')) return;
+    const d = document.documentElement;
+    const done = fsEl() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
+    if (done && done.catch) done.catch(() => {});
+  });
 
   window.GameViews.evm = {
     art: { mike, river, crowd, LOOKS },

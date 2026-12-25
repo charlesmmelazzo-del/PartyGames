@@ -748,3 +748,6 @@ html:has(body.evm) { background: #b7f0a0; }
 .evm-nice { background: #ffe3f1; border: 5px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 var(--ink); padding: 18px; margin: 12px 0; text-align: center; }
 .evm-nice .big { font-size: 4.5rem; line-height: 1; }
 .evm-right .evm-nice { font-size: 2.2vw; padding: 2vw; } .evm-right .evm-nice .big { font-size: 9vw; } .evm-right .evm-nice h2 { font-size: 3.2vw; } .evm-right .evm-nice .small { font-size: 1.5vw; }
+
+.evm-gear.evm-fs { right: 64px; font-size: 1.5rem; line-height: 1; color: var(--ink); }
+body.evm:fullscreen, html:fullscreen body.evm { overflow: auto; }
