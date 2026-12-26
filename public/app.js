@@ -136,7 +136,7 @@
           <button type="button" class="evm-seg ${pick.who === 'one' ? 'on' : ''}" data-who="one">💪 I'm Mike</button>
         </div>
         ${pick.who === 'one'
-          ? `<div class="evm-me"><div class="duo">${art.mike(150)}${art.river(56)}</div></div><p class="center">Big, strong, mustache. Comes with River, a tiny sidekick who never stops jumping.</p>`
+          ? `<div class="evm-me"><div class="duo">${art.mike(150)}${art.river(56)}</div></div><p class="center">Big, strong, mustache. Comes with Frankie, the baby king on his shoulder, and River, who never stops jumping.</p>`
           : `<div class="evm-segs">
               <button type="button" class="evm-seg ${pick.g === 'boy' ? 'on' : ''}" data-g="boy">👦 Boy</button>
               <button type="button" class="evm-seg ${pick.g === 'girl' ? 'on' : ''}" data-g="girl">👧 Girl</button>

@@ -81,6 +81,7 @@ test('every mini-game settles with random entries from both sides', () => {
       trivia: { v: 1 }, mind: { v: 0 }, read: { v: 1 }, hide: { v: 2 }, trap: { v: role === 'one' ? [0, 3] : 1 }, rps: { v: 'rock' },
       guess: { text: '1,950' }, count: { text: '30' }, tug: { v: 40 }, draw: { v: 310 }, memory: { v: 5 }, scramble: { text: r.secret.word },
       feud: { text: 'something' }, survey: { text: role === 'one' ? 'pizza' : 'pizzas' }, hangman: { v: role === 'one' ? 1 : 3 }, wordle: { v: role === 'one' ? 5 : 3 },
+      jump: { v: role === 'one' ? 12 : 9 },
       hunt: { v: ['cat', 'zzzz'] }, never: { v: 1 }, cats: { v: r.pub.cats ? r.pub.cats.map(() => `${r.pub.letter}${role}`) : [] },
     })[game];
   for (const game of Object.keys(evm.mini)) {
@@ -95,6 +96,60 @@ test('every mini-game settles with random entries from both sides', () => {
       t.act(t.mike, 'entry', { text: 'definitely wrong' });
       assert.strictEqual(t.view().round.pub.feed.length, 1, 'wrong guesses show up');
       t.act(t.mike, 'entry', { text: t.s().round.secret.word }); // Mike steals it
+      assert.strictEqual(t.s().round.outcome.winner, 'one');
+      continue;
+    }
+    if (game === 'shark') {
+      const swim = (p, c) => t.room.gameStream({ type: 'swim', n: t.s().round.n, c }, { role: 'player', playerId: p.id });
+      t.s().round.startedAt -= 20000; // well into the swim
+      assert.throws(() => t.act(t.mike, 'entry', { v: 1 }), /swim/);
+      swim(t.crowd[0], 200);
+      const far = swim(t.mike, 60).broadcast;
+      assert.ok(far.caught.length === t.crowd.length - 1, 'the shark eats everyone who did not swim');
+      t.host('next'); // time runs out with one swimmer left
+      assert.strictEqual(t.s().round.outcome.winner, 'crowd');
+      assert.strictEqual(t.s().round.outcome.rollerId, t.crowd[0].id, 'the survivor rolls');
+      t.play('shark');
+      t.s().round.startedAt -= 20000;
+      swim(t.mike, 300);
+      assert.strictEqual(t.s().round.sea.caught.length, t.crowd.length);
+      t.host('next');
+      assert.strictEqual(t.s().round.outcome.winner, 'one');
+      continue;
+    }
+    if (game === 'rex') {
+      const r = t.s().round;
+      assert.strictEqual(r.pub.gap, 4);
+      const right = () => ({ v: r.secret.correct });
+      t.act(t.crowd[0], 'entry', { v: (r.secret.correct + 1) % 4 }); // wrong: locked out
+      assert.throws(() => t.act(t.crowd[0], 'entry', right()), /Locked out/);
+      t.act(t.crowd[1], 'entry', right()); // the crowd gets the first one
+      assert.deepStrictEqual([r.pub.gap, r.pub.reveal.side], [5, 'crowd']);
+      const { rexAsk } = evm.internals;
+      for (let i = 0; i < 5; i++) {
+        rexAsk(r, { state: t.s(), api: t.room.api() });
+        t.act(t.mike, 'entry', right());
+      }
+      assert.strictEqual(r.pub.gap, 0);
+      rexAsk(r, { state: t.s(), api: t.room.api() }); // caught: the chase ends
+      assert.strictEqual(t.s().round.outcome.winner, 'one');
+      continue;
+    }
+    if (game === 'eggs') {
+      const r = t.s().round;
+      const ctx = { state: t.s(), api: t.room.api() };
+      assert.throws(() => t.act(t.mike, 'entry', { text: 'zzzzz' }), /Keep trying/);
+      const len1 = r.secret.word.length;
+      t.act(t.crowd[0], 'entry', { text: r.secret.word }); // the crowd nets the first word
+      assert.deepStrictEqual([r.pub.eggs.crowd, r.pub.reveal.side], [len1, 'crowd']);
+      let mine = 0;
+      for (let i = 0; i < 4; i++) {
+        evm.internals.eggsDrop(r, ctx);
+        mine += r.secret.word.length;
+        t.act(t.mike, 'entry', { text: r.secret.word.toUpperCase() });
+      }
+      assert.strictEqual(r.pub.eggs.one, mine);
+      evm.internals.eggsDrop(r, ctx); // five words done
       assert.strictEqual(t.s().round.outcome.winner, 'one');
       continue;
     }
