@@ -817,3 +817,69 @@ body.evm:fullscreen, html:fullscreen body.evm { overflow: auto; }
 
 .evm-mike .frankie { animation: evm-frankie 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 @keyframes evm-frankie { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }
+
+/* ---- action games: big scene, small buttons ---- */
+.evm-tv.action .evm-left { display: none; }
+.evm-tv.action .evm-right { max-width: 96vw; }
+.evm-actbtn { display: block; width: 100%; height: 15vh; min-height: 84px; margin-top: 8px; font-family: inherit; font-size: 2rem; font-weight: 700; color: #fff; background: #38d66b; border: 5px solid var(--ink); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.evm-actbtn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+.evm-actbtn span { background: #fff; color: var(--ink); border-radius: 99px; padding: 0 12px; margin-left: 6px; }
+/* Jump Rope */
+.evm-rope3d { position: relative; height: 52vh; background: linear-gradient(#aee3ff 0 78%, #8fd06f 78%); border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); overflow: hidden; }
+.evm-rope3d .rope { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.evm-rope3d .rope.back path { stroke-width: 9; }
+.evm-rope3d .line { position: absolute; left: 6%; right: 6%; bottom: 7%; display: flex; align-items: flex-end; justify-content: space-around; }
+.evm-rope3d .jp { display: flex; flex-direction: column; align-items: center; transition: transform 0.13s ease-out; flex: 1 1 0; min-width: 0; }
+.evm-rope3d .jp svg.evm-char { width: min(100%, calc(52vh * 0.36)); height: auto; animation: none; }
+.evm-rope3d .jp svg.evm-mike { width: min(150%, calc(52vh * 0.5)); max-width: none; }
+.evm-rope3d .jp.up { transform: translateY(-34%); }
+.evm-rope3d .jp.out { transform: rotate(84deg) translateX(18%); opacity: 0.45; filter: grayscale(1); }
+.evm-rope3d .jp.me .tag { background: #ffd23f; }
+.evm-rope3d .jp .tag { font-size: 11px; padding: 0 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.evm-rope3d .rope-count { position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 1.1rem; }
+.evm-tv .evm-rope3d { height: 60vh; } .evm-tv .evm-rope3d .jp .tag { font-size: 1.2vw; } .evm-tv .evm-rope3d .rope-count { font-size: 2vw; }
+.evm-tv .evm-rope3d .jp svg.evm-char { width: min(100%, 13vw); } .evm-tv .evm-rope3d .jp svg.evm-mike { width: min(160%, 20vw); }
+/* Shark Attack */
+.evm-ocean { position: relative; height: 50vh; background: linear-gradient(#7fd4ff 0 10%, #2f9be0 10%, #0d5fa8); border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); overflow: hidden; }
+.evm-ocean .waves { position: absolute; inset: 9% 0 auto 0; height: 14px; background: radial-gradient(circle at 12px -4px, transparent 12px, #2f9be0 13px) 0 0 / 24px 14px repeat-x; animation: evm-waves 1.2s linear infinite; }
+@keyframes evm-waves { to { background-position-x: 24px; } }
+.evm-ocean .bigshark { position: absolute; left: -4%; top: 50%; font-size: 26vh; line-height: 1; transform: translateY(-50%) scaleX(-1); animation: evm-sharkbob 0.7s ease-in-out infinite alternate; }
+@keyframes evm-sharkbob { from { translate: 0 -8px; } to { translate: 10px 8px; } }
+.evm-ocean .swimr { position: absolute; left: 80%; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); transition: left 0.25s linear; }
+.evm-ocean .swimr .body svg { width: 8.5vh; height: auto; transform: rotate(72deg); animation: evm-paddle 0.35s ease-in-out infinite alternate; }
+@keyframes evm-paddle { from { rotate: -8deg; } to { rotate: 8deg; } }
+.evm-ocean .swimr .splash { position: absolute; left: -46%; top: 20%; font-size: 3vh; }
+.evm-ocean .swimr .tag { font-size: 11px; padding: 0 6px; margin-top: -6px; }
+.evm-ocean .swimr .chomp { display: none; font-size: 8vh; }
+.evm-ocean .swimr.eaten .body, .evm-ocean .swimr.eaten .splash { display: none; }
+.evm-ocean .swimr.eaten .chomp { display: block; animation: evm-pop 0.4s ease-out; }
+.evm-ocean .swimr.eaten .tag { text-decoration: line-through; opacity: 0.7; }
+.evm-tv .evm-ocean { height: 62vh; } .evm-tv .evm-ocean .bigshark { font-size: 36vh; } .evm-tv .evm-ocean .swimr .body svg { width: 11vh; } .evm-tv .evm-ocean .swimr .tag { font-size: 1.2vw; }
+.evm-paddles { margin-top: 8px; } .paddle { height: 15vh; min-height: 84px; font-size: 1.4rem; border-width: 5px; border-radius: 22px; box-shadow: 0 6px 0 var(--ink); }
+/* Egg Scramble, bigger */
+.evm-eggs { min-height: 46vh; display: flex; flex-direction: column; }
+.evm-eggs .eggrow { flex: 1; align-items: center; flex-wrap: wrap; }
+.evm-eggs .egg { width: 44px; height: 58px; font-size: 1.7rem; }
+.evm-eggs .netter.one svg.evm-char { width: 92px; height: auto; } .evm-eggs .netter.crowd svg.evm-char { width: 44px; height: auto; } .evm-eggs .net { width: 26px; height: 46px; }
+.evm-tv .evm-eggs { min-height: 62vh; }
+.evm-right .evm-eggs .egg { width: 7.5vw; height: 9.6vw; font-size: 4.6vw; border-width: 5px; } .evm-right .evm-eggs .eggrow { gap: 1vw; } .evm-right .evm-eggs .bird { font-size: 6vw; }
+.evm-right .evm-eggs .netter.one svg.evm-char { width: 14vw; } .evm-right .evm-eggs .netter.crowd svg.evm-char { width: 6vw; } .evm-right .evm-eggs .net { width: 3.6vw; height: 6.4vw; }
+.evm-right .evm-eggs .eggnote { font-size: 2.4vw; } .evm-right .evm-eggs .ground b { font-size: 3vw; }
+.evm-right .evm-eggs.got-one .netter.one, .evm-right .evm-eggs.got-crowd .netter.crowd { transform: translateY(-16vh); }
+.evm-eggs.got-one .netter.one, .evm-eggs.got-crowd .netter.crowd { transform: translateY(-12vh); }
+/* T. Rex Chase, bigger on the TV */
+.evm-tv.action .evm-chase { height: 24vh; } .evm-tv.action .evm-chase .jeep { font-size: 13vh; top: 2vh; } .evm-tv.action .evm-chase .rex { font-size: 17vh; top: 0; } .evm-tv.action .evm-chase .gapnote { font-size: 2vw; }
+
+/* party-game polish: START! splash, confetti, bouncier cards */
+.evm-splash { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; pointer-events: none; font-size: 16vw; font-weight: 700; color: #ffd23f; -webkit-text-stroke: 0.6vw var(--ink); paint-order: stroke fill; text-shadow: 0 1vw 0 var(--ink); animation: evm-splash 1.3s cubic-bezier(0.2, 1.5, 0.4, 1) forwards; }
+@keyframes evm-splash { 0% { transform: scale(0.2) rotate(-12deg); opacity: 0; } 25% { transform: scale(1.1) rotate(3deg); opacity: 1; } 70% { transform: scale(1) rotate(0); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+.evm-result { position: relative; overflow: hidden; animation: evm-cardin 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.evm-card.intro, .evm-move, .evm-nice { animation: evm-cardin 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes evm-cardin { from { transform: scale(0.7) translateY(30px); opacity: 0; } }
+.evm-result .confetti i { position: absolute; top: -2em; font-style: normal; font-size: 1.6em; animation: evm-confetti 1.8s ease-in forwards; pointer-events: none; }
+@keyframes evm-confetti { to { transform: translateY(60vh) rotate(540deg); opacity: 0; } }
+.huge-ico { animation: evm-pop 0.5s ease-out, evm-bob 1s ease-in-out 0.5s infinite alternate; }
+@keyframes evm-bob { to { transform: translateY(-10%) rotate(6deg); } }
+.evm-phone .evm-ocean .bigshark { font-size: 34vw; left: -8%; }
+.evm-phone .evm-ocean { height: 46vh; }
+.evm-ocean .swimr { z-index: 2; }
