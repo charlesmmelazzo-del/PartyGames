@@ -1042,6 +1042,7 @@ window.GameViews = window.GameViews || {};
     return `<div class="evm-gear-panel">
       <h3>Game controls</h3>
       <div class="row"><span>Who is Mike?</span>${v.cast.map((c) => pill(c.one, sendAttr('host', 'setOne', { playerId: c.id }), esc(c.name))).join('') || '<i>nobody has joined</i>'}</div>
+      <div class="row"><span>Look</span>${pill(v.settings.look !== 'cartoon', sendAttr('host', 'settings', { look: 'arcade' }), '🕹️ Arcade')}${pill(v.settings.look === 'cartoon', sendAttr('host', 'settings', { look: 'cartoon' }), '🎈 Cartoon')}</div>
       <div class="row"><span>Board length</span>${v.lengths.map((n) => pill(v.settings.length === n, sendAttr('host', 'settings', { length: n }), `${n} squares`)).join('')}</div>
       <div class="row"><span>Keep it moving</span><button class="evm-seg" ${sendAttr('host', 'next')}>⏭ Skip the wait</button><button class="evm-seg" ${sendAttr('host', 'skip')}>🔁 Different game</button><button class="evm-seg" ${sendAttr('host', 'newRace')}>🏁 Restart race</button></div>
       <div class="row"><span>Play now</span>${(v.minis || []).map((m) => `<button class="evm-seg" ${sendAttr('host', 'play', { game: m.id })}>${m.icon} ${esc(m.name)}</button>`).join('')}</div>

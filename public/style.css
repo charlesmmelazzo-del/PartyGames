@@ -883,3 +883,109 @@ body.evm:fullscreen, html:fullscreen body.evm { overflow: auto; }
 .evm-phone .evm-ocean .bigshark { font-size: 34vw; left: -8%; }
 .evm-phone .evm-ocean { height: 46vh; }
 .evm-ocean .swimr { z-index: 2; }
+
+/* ===================== Arcade look: late-80s / early-90s monster-brawler cabinet ===================== */
+body.evm.arcade {
+  --ink: #05050f; --one: #ffd400; --crowd: #00e5ff;
+  --px: 'Press Start 2P', 'Courier New', monospace;
+  color: #fff; color-scheme: dark;
+  font-family: 'VT323', 'Courier New', monospace; font-size: 21px; letter-spacing: 0.02em;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='260' shape-rendering='crispEdges'%3E%3Cg fill='%2315153a'%3E%3Crect x='0' y='90' width='70' height='170'/%3E%3Crect x='80' y='30' width='60' height='230'/%3E%3Crect x='150' y='120' width='80' height='140'/%3E%3Crect x='240' y='60' width='50' height='200'/%3E%3Crect x='300' y='0' width='70' height='260'/%3E%3Crect x='380' y='100' width='100' height='160'/%3E%3C/g%3E%3Cg fill='%23ffd400'%3E%3Crect x='10' y='105' width='8' height='10'/%3E%3Crect x='30' y='105' width='8' height='10'/%3E%3Crect x='50' y='135' width='8' height='10'/%3E%3Crect x='10' y='165' width='8' height='10'/%3E%3Crect x='90' y='45' width='8' height='10'/%3E%3Crect x='110' y='75' width='8' height='10'/%3E%3Crect x='90' y='105' width='8' height='10'/%3E%3Crect x='120' y='135' width='8' height='10'/%3E%3Crect x='165' y='135' width='8' height='10'/%3E%3Crect x='200' y='165' width='8' height='10'/%3E%3Crect x='250' y='75' width='8' height='10'/%3E%3Crect x='270' y='135' width='8' height='10'/%3E%3Crect x='312' y='20' width='8' height='10'/%3E%3Crect x='345' y='50' width='8' height='10'/%3E%3Crect x='312' y='110' width='8' height='10'/%3E%3Crect x='345' y='170' width='8' height='10'/%3E%3Crect x='395' y='115' width='8' height='10'/%3E%3Crect x='440' y='145' width='8' height='10'/%3E%3Crect x='415' y='185' width='8' height='10'/%3E%3C/g%3E%3Cg fill='%23ff3b6b'%3E%3Crect x='50' y='105' width='8' height='10'/%3E%3Crect x='110' y='165' width='8' height='10'/%3E%3Crect x='345' y='110' width='8' height='10'/%3E%3Crect x='460' y='115' width='8' height='10'/%3E%3C/g%3E%3C/svg%3E") repeat-x bottom / auto 46vh,
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 34% 9%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 58% 22%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 77% 12%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 90% 30%, #ffd400 50%, transparent 51%), radial-gradient(1px 1px at 22% 36%, #fff 50%, transparent 51%),
+    linear-gradient(#070720, #1b0d3a 55%, #3a0f4a);
+  background-attachment: fixed;
+}
+html:has(body.evm.arcade) { background: #3a0f4a; }
+/* CRT scanlines over everything */
+body.evm.arcade::after { content: ''; position: fixed; inset: 0; z-index: 50; pointer-events: none; background: repeating-linear-gradient(0deg, #0000 0 2px, #00000038 2px 4px); mix-blend-mode: multiply; }
+body.evm.arcade h2, body.evm.arcade .evm-btn, body.evm.arcade .evm-seg, body.evm.arcade .evm-ghead, body.evm.arcade .head, body.evm.arcade .evm-ready, body.evm.arcade .tag, body.evm.arcade .evm-vs,
+body.evm.arcade .evm-actbtn, body.evm.arcade .paddle, body.evm.arcade .evm-rolling, body.evm.arcade .evm-join strong, body.evm.arcade .evm-bar, body.evm.arcade .evm-splash, body.evm.arcade .evm-danger { font-family: var(--px); text-transform: uppercase; letter-spacing: 0; }
+body.evm.arcade h2 { font-size: 1rem; line-height: 1.5; color: #ffd400; text-shadow: 3px 3px 0 #e4002b; }
+body.evm.arcade label { color: #9ff; } body.evm.arcade input { border-radius: 0; border: 4px solid #fff; background: #05050f; color: #ffd400; font-family: var(--px); font-size: 0.9rem; }
+body.evm.arcade .small { font-size: 1rem; }
+/* logo: chunky gradient letters */
+body.evm.arcade .evm-logo span { font-family: var(--px); font-size: 1.9rem; -webkit-text-stroke: 0; color: #ffd400; background: linear-gradient(#fff36b 0 45%, #ff8a00 46% 70%, #e4002b 71%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(4px 4px 0 #1b2bd6) drop-shadow(-2px -2px 0 #000); transform: skewX(-8deg); }
+body.evm.arcade .evm-logo span:last-child { font-size: 2.6rem; background: linear-gradient(#ffb3c1 0 40%, #ff2d55 41% 72%, #8a0020 73%); -webkit-background-clip: text; background-clip: text; }
+body.evm.arcade .evm-logo i { border-radius: 0; background: #1b2bd6; font-family: var(--px); font-size: 0.7rem; transform: none; }
+body.evm.arcade .evm-logo.small span, body.evm.arcade .evm-logo.small span:last-child { font-size: 0.85rem; }
+body.evm.arcade.evm-big .evm-tv.lobby .evm-logo span { font-size: 3.6vw; } body.evm.arcade.evm-big .evm-tv.lobby .evm-logo span:last-child { font-size: 5.4vw; }
+body.evm.arcade.evm-big .evm-logo.small span, body.evm.arcade.evm-big .evm-logo.small span:last-child { font-size: 1.5vw; }
+/* panels: black boxes with hard pixel borders */
+body.evm.arcade .evm-card, body.evm.arcade .evm-result, body.evm.arcade .evm-move, body.evm.arcade .evm-over, body.evm.arcade .evm-locked, body.evm.arcade .evm-tile, body.evm.arcade .evm-gear-panel,
+body.evm.arcade .evm-q, body.evm.arcade .evm-track, body.evm.arcade .evm-join, body.evm.arcade .evm-nice {
+  background: #0b0b24; color: #fff; border: 4px solid #fff; border-radius: 0; box-shadow: 6px 6px 0 #e4002b, 0 0 0 4px #05050f inset;
+}
+body.evm.arcade .evm-result.one, body.evm.arcade .evm-move.one, body.evm.arcade .evm-over.one { box-shadow: 6px 6px 0 #ffd400, 0 0 0 4px #05050f inset; }
+body.evm.arcade .evm-result.crowd, body.evm.arcade .evm-move.crowd, body.evm.arcade .evm-over.crowd { box-shadow: 6px 6px 0 #00e5ff, 0 0 0 4px #05050f inset; }
+body.evm.arcade .evm-q { font-family: 'VT323', monospace; font-weight: 400; font-size: 1.6rem; line-height: 1.15; } body.evm.arcade .evm-q small { color: #00e5ff; font-size: 1rem; }
+body.evm.arcade .evm-result .head, body.evm.arcade .evm-move .head { font-size: 1rem; line-height: 1.6; color: #ffd400; text-shadow: 3px 3px 0 #e4002b; }
+body.evm.arcade .evm-result .cmp > div { background: #05050f; color: #fff; border: 3px solid #fff; border-radius: 0; font-weight: 400; }
+body.evm.arcade .evm-result.one .cmp .one { background: #ffd400; color: #05050f; } body.evm.arcade .evm-result.crowd .cmp .crowd { background: #00e5ff; color: #05050f; }
+body.evm.arcade .evm-ghead { background: #1b2bd6; border: 4px solid #fff; border-radius: 0; font-size: 0.8rem; line-height: 1.5; box-shadow: 6px 6px 0 #05050f; }
+body.evm.arcade .evm-ghead .timer, body.evm.arcade .timer { border-radius: 0; background: #05050f; color: #ffd400; font-family: var(--px); font-size: 0.7rem; }
+body.evm.arcade .timer.urgent, body.evm.arcade .urgent { color: #ff2d55; }
+body.evm.arcade .evm-ready, body.evm.arcade .evm-in { color: #ffd400; font-size: 0.9rem; } body.evm.arcade .evm-in { font-family: var(--px); font-size: 0.8rem; }
+body.evm.arcade .evm-rolling, body.evm.arcade .evm-danger, body.evm.arcade .evm-overlay p { background: #e4002b; color: #fff; border: 4px solid #fff; border-radius: 0; font-size: 0.8rem; line-height: 1.6; animation: evm-blink 1s steps(2) infinite; }
+@keyframes evm-blink { 50% { filter: brightness(1.5); } }
+/* buttons: cabinet buttons */
+body.evm.arcade .evm-btn, body.evm.arcade .evm-seg, body.evm.arcade .evm-opt, body.evm.arcade .evm-actbtn, body.evm.arcade .paddle, body.evm.arcade .evm-keys .key, body.evm.arcade .evm-grid .tile, body.evm.arcade .evm-looks .look {
+  border-radius: 0; border: 4px solid #05050f; outline: 3px solid #fff; outline-offset: -1px; box-shadow: 6px 6px 0 #05050f;
+}
+body.evm.arcade .evm-btn { background: #ffd400; color: #05050f; font-size: 0.8rem; line-height: 1.5; } body.evm.arcade .evm-btn.big { font-size: 0.95rem; }
+body.evm.arcade .evm-btn.go, body.evm.arcade .evm-actbtn { background: #19e06a; color: #05050f; } body.evm.arcade .evm-btn.ghost { background: #0b0b24; color: #fff; font-size: 0.6rem; }
+body.evm.arcade .evm-btn:disabled { background: #44446a; color: #aab; }
+body.evm.arcade .evm-seg { background: #0b0b24; color: #fff; font-size: 0.6rem; line-height: 1.5; } body.evm.arcade .evm-seg.on { background: #ffd400; color: #05050f; }
+body.evm.arcade .evm-opt { font-family: 'VT323', monospace; font-size: 1.5rem; color: #05050f; }
+body.evm.arcade .evm-opts .evm-opt:nth-child(1) { background: #ff2d55; color: #fff; } body.evm.arcade .evm-opts .evm-opt:nth-child(2) { background: #00e5ff; }
+body.evm.arcade .evm-opts .evm-opt:nth-child(3) { background: #ffd400; } body.evm.arcade .evm-opts .evm-opt:nth-child(4) { background: #19e06a; }
+body.evm.arcade .evm-opt.door { background: #ff8a00; } body.evm.arcade .evm-opt.mine { outline: 5px solid #ffd400; }
+body.evm.arcade .evm-actbtn { font-size: 1.1rem; } body.evm.arcade .paddle { font-size: 0.8rem; background: #1b2bd6; } body.evm.arcade .paddle.next { background: #ff8a00; }
+body.evm.arcade .evm-looks .look { background: #1b2bd6; } body.evm.arcade .evm-looks .look.on { background: #ffd400; }
+body.evm.arcade .evm-mash, body.evm.arcade .evm-draw { font-family: var(--px); font-size: 1.2rem; border-color: #05050f; outline: 4px solid #fff; }
+body.evm.arcade .evm-draw { border-radius: 0; }
+/* health-bar style race tracker */
+body.evm.arcade .evm-bar { border-radius: 0; background: #2a0a3a; border: 3px solid #fff; height: 28px; font-size: 0.55rem; }
+body.evm.arcade .evm-bar .fill { border-radius: 0; background: linear-gradient(#fff36b, #ff8a00); } body.evm.arcade .evm-bar.crowd .fill { background: linear-gradient(#9ff, #1b6bff); }
+body.evm.arcade .evm-bar .lab, body.evm.arcade .evm-bar b { color: #fff; text-shadow: 2px 2px 0 #05050f; }
+body.evm.arcade.evm-big .evm-tv .evm-bar { height: 2.4vw; font-size: 0.9vw; }
+/* cast and tags */
+body.evm.arcade .evm-char { shape-rendering: crispEdges; filter: saturate(1.35) contrast(1.1) drop-shadow(4px 4px 0 #05050f); }
+body.evm.arcade .tag { border-radius: 0; background: #05050f; color: #fff; border: 3px solid #fff; font-size: 0.55rem; padding: 3px 6px; } body.evm.arcade .tag.one { background: #ffd400; color: #05050f; font-size: 0.7rem; }
+body.evm.arcade .evm-vs { font-size: 2.6vw; color: #ff2d55; -webkit-text-stroke: 0; text-shadow: 4px 4px 0 #ffd400, 8px 8px 0 #05050f; animation: evm-blink 0.8s steps(2) infinite; }
+body.evm.arcade .evm-join b, body.evm.arcade .evm-join small { color: #9ff; } body.evm.arcade .evm-join strong { color: #ffd400; font-size: 1.7vw; }
+body.evm.arcade .evm-tv.lobby .evm-join strong { font-size: 3vw; } body.evm.arcade .evm-join img { border-radius: 0; border: 4px solid #fff; }
+body.evm.arcade.evm-big .tag { font-size: 0.8vw; } body.evm.arcade.evm-big .tag.one { font-size: 1vw; }
+body.evm.arcade.evm-big .evm-right .evm-ghead { font-size: 1.5vw; } body.evm.arcade.evm-big .evm-right .evm-q { font-size: 2.8vw; } body.evm.arcade.evm-big .evm-right .evm-opt { font-size: 2.2vw; }
+body.evm.arcade.evm-big .evm-right .evm-card.intro { font-size: 2.3vw; line-height: 1.15; } body.evm.arcade.evm-big .evm-right .evm-ready { font-size: 1.5vw; }
+body.evm.arcade.evm-big .evm-right .evm-result .head, body.evm.arcade.evm-big .evm-right .evm-move .head, body.evm.arcade.evm-big .evm-overlay .head { font-size: 1.6vw; }
+body.evm.arcade.evm-big .evm-right .evm-result .cmp > div { font-size: 2.1vw; } body.evm.arcade.evm-big .evm-right .evm-result p { font-size: 1.8vw; }
+body.evm.arcade.evm-big .evm-rolling, body.evm.arcade.evm-big .evm-in, body.evm.arcade.evm-big .evm-danger { font-size: 1.2vw; } body.evm.arcade.evm-big .evm-start .evm-btn { font-size: 1.6vw; }
+body.evm.arcade.evm-big .evm-start { font-family: var(--px); font-size: 1vw; } body.evm.arcade .evm-right .evm-nice { font-size: 2.4vw; } body.evm.arcade .evm-nice h2 { font-size: 1.1rem; }
+/* splash and dice */
+body.evm.arcade .evm-splash { font-size: 9vw; color: #ffd400; -webkit-text-stroke: 0; text-shadow: 0.6vw 0.6vw 0 #e4002b, 1.2vw 1.2vw 0 #05050f; animation-timing-function: steps(7); }
+body.evm.arcade .evm-die { filter: invert(1) drop-shadow(6px 6px 0 #e4002b); }
+/* board: neon road through the night */
+body.evm.arcade .evm-mapwrap { background: linear-gradient(#0b0b24, #2a0a3a); border: 4px solid #fff; border-radius: 0; box-shadow: 8px 8px 0 #e4002b; }
+body.evm.arcade .evm-map { shape-rendering: crispEdges; }
+body.evm.arcade .evm-map > path:nth-of-type(2) { stroke: #1b2bd6; } body.evm.arcade .evm-map > path:nth-of-type(3) { stroke: #00e5ff; }
+body.evm.arcade .evm-map .sq rect { rx: 0; stroke: #fff; } body.evm.arcade .evm-map .sq > text:last-child { fill: #fff; }
+/* mini-game scenes: square them off, night-time where it suits */
+body.evm.arcade .evm-rope3d, body.evm.arcade .evm-ocean, body.evm.arcade .evm-eggs, body.evm.arcade .evm-chase, body.evm.arcade .evm-pile, body.evm.arcade .evm-canvas { border-radius: 0; border: 4px solid #fff; box-shadow: 6px 6px 0 #e4002b; }
+body.evm.arcade .evm-rope3d { background: linear-gradient(#1b0d3a 0 78%, #3d3d5c 78%); } body.evm.arcade .evm-rope3d .rope-count { font-family: var(--px); color: #ffd400; font-size: 0.7rem; }
+body.evm.arcade .evm-chase { background: linear-gradient(#1b0d3a 0 62%, #3d3d5c 62%); color: #ffd400; } body.evm.arcade .evm-eggs { background: linear-gradient(#1b0d3a 0 70%, #1d6b2a 70%); }
+body.evm.arcade .evm-eggs .egg, body.evm.arcade .wrow i { color: #05050f; } body.evm.arcade .evm-pile { background: #0b0b24; }
+body.evm.arcade .evm-gear, body.evm.arcade .evm-gear.evm-fs { border-radius: 0; background: #05050f; color: #fff; border: 3px solid #fff; opacity: 0.8; }
+body.evm.arcade .evm-gear-panel .row > span { color: #ffd400; font-family: var(--px); font-size: 0.6rem; }
+body.evm.arcade .evm-word, body.evm.arcade .evm-hang, body.evm.arcade .evm-count { font-family: var(--px); color: #ffd400; } body.evm.arcade .evm-count { -webkit-text-stroke: 0; text-shadow: 6px 6px 0 #e4002b; font-size: 4rem; }
+body.evm.arcade .evm-letter { border-radius: 0; font-family: var(--px); font-size: 2.6rem; } body.evm.arcade .evm-catlist span { border-radius: 0; background: #05050f; color: #fff; border-color: #fff; }
+body.evm.arcade .evm-feed span { border-radius: 0; background: #05050f; color: #fff; border-color: #fff; } body.evm.arcade .evm-clock { font-family: var(--px); color: #ffd400; }
+body.evm.arcade .evm-fuse { border-radius: 0; border-color: #fff; background: #05050f; }
+body.evm.arcade #toast { border-radius: 0; background: #e4002b; border: 3px solid #fff; font-family: var(--px); font-size: 0.6rem; line-height: 1.5; }
+
+/* Pixel fonts for the arcade look, served from this site (SIL Open Font License). */
+@font-face { font-family: 'Press Start 2P'; src: url('/fonts/press-start-2p-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'VT323'; src: url('/fonts/vt323-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+body.evm.arcade label { font-size: 1.15rem; } body.evm.arcade .evm-seg { font-size: 0.65rem; padding: 12px 6px; }
+body.evm.arcade .evm-result .confetti { opacity: 0.8; }

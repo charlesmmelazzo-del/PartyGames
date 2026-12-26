@@ -1238,7 +1238,7 @@ module.exports = {
   timing: { INTRO_MS, ROLL_MS, MOVED_MS, DRAW_MS, GRACE_MS },
 
   init(api) {
-    const state = { phase: 'lobby', oneId: null, settings: { length: DEFAULT_LENGTH }, raceNo: 0, roundNo: 0, round: null, board: null, pos: { one: 0, crowd: 0 }, wins: { one: 0, crowd: 0, draw: 0 }, mvp: {}, winner: null, lastGame: null, queued: null, started: false, seen: [], bench: {}, danger: false, streak: 0 };
+    const state = { phase: 'lobby', oneId: null, settings: { length: DEFAULT_LENGTH, look: 'arcade' }, raceNo: 0, roundNo: 0, round: null, board: null, pos: { one: 0, crowd: 0 }, wins: { one: 0, crowd: 0, draw: 0 }, mvp: {}, winner: null, lastGame: null, queued: null, started: false, seen: [], bench: {}, danger: false, streak: 0 };
     // Everyone gathers in the lobby: one player claims Mike, the rest are the crowd.
     return state;
   },
@@ -1370,6 +1370,10 @@ module.exports = {
         return begin(state, api);
       case 'settings': {
         const s = payload || {};
+        if (s.look !== undefined) {
+          if (!['arcade', 'cartoon'].includes(s.look)) throw new Error('Unknown look');
+          state.settings.look = s.look; // every screen follows the host's choice
+        }
         if (s.length !== undefined) {
           if (!LENGTHS.includes(s.length)) throw new Error('Bad board length');
           state.settings.length = s.length;

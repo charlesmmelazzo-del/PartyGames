@@ -184,7 +184,7 @@
     state = null;
     lastHtml = null;
     document.body.style.removeProperty('--team');
-    document.body.className = section === 'classic' ? '' : 'evm';
+    document.body.className = section === 'classic' ? '' : 'evm arcade';
     if (section === 'evm') return renderEvmHome(prefill);
     if (section !== 'classic') return renderChooser();
     app.innerHTML = `
@@ -517,7 +517,8 @@
   const evmRole = () => (state.me ? 'player' : state.isHost ? 'host' : 'tv');
   function evmHtml() {
     document.body.style.removeProperty('--team');
-    document.body.className = state.me ? 'evm' : 'evm evm-big';
+    const look = state.game && state.game.view.settings.look === 'cartoon' ? '' : ' arcade';
+    document.body.className = (state.me ? 'evm' : 'evm evm-big') + look;
     if (!state.game || !GameViews.evm) return '';
     return GameViews.evm[evmRole()](state.game.view, gameCtx(evmRole()));
   }
