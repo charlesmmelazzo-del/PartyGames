@@ -30,6 +30,8 @@ function createServer({ random } = {}) {
   });
 
   app.use(express.static(path.join(__dirname, '..', 'public')));
+  // The Phaser game engine, for the animated big-screen scenes in Everyone Vs. Mike.
+  app.use('/vendor', express.static(path.join(__dirname, '..', 'node_modules', 'phaser', 'dist')));
 
   function socketsIn(room) {
     const ids = io.sockets.adapter.rooms.get(room.code);
