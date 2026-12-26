@@ -548,8 +548,10 @@ body.evm .timer.urgent { background: #e63946; }
 
 .evm-char { overflow: visible; }
 .evm-river { animation: evm-jump 0.55s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate; }
-.evm-mike .arm-l { transform-origin: 34px 66px; animation: evm-flex 1.6s ease-in-out infinite; }
-.evm-mike .arm-r { transform-origin: 106px 66px; animation: evm-flex 1.6s ease-in-out infinite reverse; }
+.evm-mike .arm-l, .evm-mike .arm-r { transform-origin: 50px 80px; animation: evm-flex 1.6s ease-in-out infinite; }
+.evm-mike .arm-r { animation-delay: 0.8s; }
+.evm-mike .tails { transform-origin: 54px 28px; animation: evm-tails 0.9s ease-in-out infinite alternate; }
+@keyframes evm-tails { to { transform: rotate(-10deg); } }
 .evm-crowdie { animation: evm-shiver 0.9s ease-in-out infinite; }
 .evm-crowdie .stink { animation: evm-stink 1.8s linear infinite; }
 .evm-crowdie .fly { animation: evm-fly 1.3s linear infinite; transform-origin: 60px 40px; }
