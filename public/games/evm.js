@@ -39,7 +39,24 @@ window.GameViews = window.GameViews || {};
       <circle cx="60" cy="41" r="3" fill="#1b1638"/><circle cx="80" cy="41" r="3" fill="#1b1638"/>
       <path d="M70 47 Q52 44 44 54 Q56 60 70 52 Q84 60 96 54 Q88 44 70 47 Z" fill="#3b2412" ${O}/>
       <path d="M62 57 Q70 62 78 57" fill="none" ${O}/>
+      ${frankie()}
     </svg>`;
+  }
+
+  // Frankie: Mike's son and number one sidekick, a baby in a crown who sits on Mike's shoulder.
+  function frankie() {
+    return `<g class="frankie" transform="translate(107 31)">
+      <path d="M-7 12 Q-9 26 0 26 Q9 26 7 12 Z" fill="#fff" stroke="#1b1638" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M-5 24 q-4 5 -8 3 M5 24 q4 5 8 3" fill="none" stroke="#1b1638" stroke-width="5.5" stroke-linecap="round"/><path d="M-5 24 q-4 5 -8 3 M5 24 q4 5 8 3" fill="none" stroke="#f6c9a0" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-7 15 q-6 0 -8 -5 M7 15 q6 0 8 -5" fill="none" stroke="#1b1638" stroke-width="5" stroke-linecap="round"/><path d="M-7 15 q-6 0 -8 -5 M7 15 q6 0 8 -5" fill="none" stroke="#f6c9a0" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="0" cy="2" r="11" fill="#f6c9a0" stroke="#1b1638" stroke-width="2.5"/>
+      <path d="M-4 -8 q4 -4 8 0" fill="none" stroke="#8a5a2b" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="-4" cy="2" r="1.7" fill="#1b1638"/><circle cx="4" cy="2" r="1.7" fill="#1b1638"/>
+      <circle cx="-7" cy="6" r="2.2" fill="#ff9b8a99"/><circle cx="7" cy="6" r="2.2" fill="#ff9b8a99"/>
+      <path d="M-3 6 q3 3.5 6 0 z" fill="#fff" stroke="#1b1638" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M-9 -8 l1 -10 5 5 3 -7 3 7 5 -5 1 10 z" fill="#ffd23f" stroke="#1b1638" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="0" cy="-11" r="1.4" fill="#ff5d5d"/>
+    </g>`;
   }
 
   // River: Mike's tiny sidekick. He never stops jumping (the bounce is in the stylesheet).
@@ -47,13 +64,15 @@ window.GameViews = window.GameViews || {};
     return `<svg class="evm-char evm-river" viewBox="0 0 60 80" width="${size}" height="${(size * 80) / 60}" aria-label="River">
       <rect x="20" y="58" width="8" height="14" rx="4" fill="#3a4a8a" ${O}/><rect x="32" y="58" width="8" height="14" rx="4" fill="#3a4a8a" ${O}/>
       <path d="M16 44 L4 30 M44 44 L56 30" fill="none" ${O} stroke-width="5" stroke="#1b1638"/><path d="M16 44 L4 30 M44 44 L56 30" fill="none" stroke="#f0c8a0" stroke-width="3" stroke-linecap="round"/>
-      <rect x="15" y="38" width="30" height="24" rx="9" fill="#ff7b54" ${O}/>
-      <path d="M26 46 l4 -3 4 3 -1.5 5 h-5 z" fill="#ffd23f" stroke="#1b1638" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="15" y="38" width="30" height="24" rx="9" fill="#2f66d0" ${O}/>
+      <path d="M16.5 47 h27 v5 h-27 z M17 55.5 h26 v4 q-13 3 -26 0 z" fill="#1b2a5c"/>
+      <rect x="15" y="38" width="30" height="24" rx="9" fill="none" ${O}/>
+      <path d="M22 38 l8 7 8 -7 3 3 -11 9 -11 -9 z" fill="#cdb88a" ${O} stroke-width="2.5"/>
       <circle cx="30" cy="24" r="17" fill="#f0c8a0" ${O}/>
-      <path d="M13 22 Q14 4 30 5 Q46 4 47 22 Q40 12 30 14 Q20 12 13 22 Z" fill="#17131f" ${O}/>
-      <circle cx="24" cy="26" r="2.4" fill="#1b1638"/><circle cx="36" cy="26" r="2.4" fill="#1b1638"/>
-      <circle cx="19" cy="31" r="3" fill="#ff9b8a88"/><circle cx="41" cy="31" r="3" fill="#ff9b8a88"/>
-      <path d="M24 32 Q30 39 36 32 Z" fill="#fff" ${O} stroke-width="2.5"/>
+      <path d="M12 29 Q9 4 30 4 Q51 4 48 29 L43.5 29 L43.5 19.5 Q30 17 16.5 19.5 L16.5 29 Z" fill="#17131f" ${O}/>
+      <circle cx="24" cy="27" r="2.4" fill="#1b1638"/><circle cx="36" cy="27" r="2.4" fill="#1b1638"/>
+      <circle cx="19" cy="32" r="3" fill="#ff9b8a88"/><circle cx="41" cy="32" r="3" fill="#ff9b8a88"/>
+      <path d="M24 33 Q30 40 36 33 Z" fill="#fff" ${O} stroke-width="2.5"/>
     </svg>`;
   }
 
@@ -100,6 +119,16 @@ window.GameViews = window.GameViews || {};
       <path d="M60 28 q2 4 0 6 q-2 -2 0 -6" fill="#7fd3ff" stroke="#1b1638" stroke-width="1"/>
     </svg>`;
   }
+
+  // Mike in costume: some other creature, still wearing his headband and mustache.
+  // (x, y) is where the face sits on the emoji, in percent.
+  function mikeAs(emoji, x, y) {
+    return `<span class="mike-as"><span class="creature">${emoji}</span><svg class="face" viewBox="0 0 60 40" style="left:${x}%;top:${y}%">
+      <rect x="6" y="2" width="48" height="9" rx="4.5" fill="#2ec4b6" stroke="#1b1638" stroke-width="3"/>
+      <path d="M30 22 Q14 18 6 29 Q18 36 30 27 Q42 36 54 29 Q46 18 30 22 Z" fill="#3b2412" stroke="#1b1638" stroke-width="3" stroke-linejoin="round"/></svg></span>`;
+  }
+  const SHARK_MIKE = () => mikeAs('🦈', 30, 38);
+  const REX_MIKE = () => mikeAs('🦖', 36, 30);
 
   // ---------- small helpers ----------
 
@@ -265,6 +294,24 @@ window.GameViews = window.GameViews || {};
         return `<div class="evm-q"><small>Unscramble it</small><span class="evm-letters">${esc(p.letters).split('').join(' ')}</span></div>
           <div class="evm-type"><input id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="Type the word"><button class="evm-btn" data-submit="${id}" data-action="entry">Go</button></div>`;
       }
+      case 'eggs': {
+        const id = `evm-in-${String(Lc.n).replace(':', '-')}-${p.n}`;
+        return `${eggScene(v, p, esc)}${
+          p.reveal || !p.letters
+            ? ''
+            : `<div class="evm-type"><input id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="Unscramble it!"><button class="evm-btn" data-submit="${id}" data-action="entry">Go</button></div><p class="center small">Smashes in <span data-until="${p.qEndsAt}"></span></p>`
+        }`;
+      }
+      case 'rex': {
+        const rv = p.reveal;
+        const locked = p.locked.includes(v.me.id);
+        const body = rv
+          ? `<div class="evm-locked"><div class="big">${rv.side === 'one' ? '🦖' : rv.side === 'crowd' ? '🚙' : '⏱️'}</div><b>${rv.side === 'one' ? `${name} got it first!` : rv.side === 'crowd' ? `${esc(rv.name)} got it first!` : 'Too slow, everybody.'}</b><p>${esc(p.question)} = ${rv.answer}</p></div>`
+          : locked
+            ? `<div class="evm-q">${esc(p.question)}</div><div class="evm-locked"><div class="big">🙈</div><b>Wrong! You're locked out of this one.</b></div>`
+            : `<div class="evm-q"><small>Question ${p.q} of ${p.total} · <span data-until="${p.qEndsAt}"></span></small><span class="evm-math">${esc(p.question)}</span></div><div class="evm-opts two math">${p.options.map((o, i) => choiceBtn(i, o, null)).join('')}</div>`;
+        return `${chase(p, one)}${body}`;
+      }
       case 'never':
         return one
           ? `<div class="evm-q"><small>Never have I ever…</small>${esc(p.prompt)}</div><p class="center"><b>How many of them HAVE?</b></p><div class="evm-doors">${Array.from({ length: p.max + 1 }, (_, i) => choiceBtn(i, `<b class="n">${i}</b>`, r.mine, 'door')).join('')}</div>`
@@ -421,6 +468,111 @@ window.GameViews = window.GameViews || {};
     };
   }
 
+  // ----- T. Rex Chase -----
+  // The jeep runs left; the T. rex is `gap` steps behind it.
+  function chase(p) {
+    const x = 12 + Math.min(10, Math.max(0, p.gap)) * 7.6;
+    return `<div class="evm-chase ${p.gap <= 0 ? 'caught' : ''}"><span class="jeep">🚙</span><span class="rex" style="left:${x}%">${REX_MIKE()}</span>
+      <span class="gapnote">${p.gap <= 0 ? 'CAUGHT!' : `${p.gap} step${p.gap === 1 ? '' : 's'} behind`} · 🦖 ${p.score.one} – ${p.score.crowd} 🚙</span></div>`;
+  }
+
+  // ----- Egg Scramble -----
+  // A bird overhead, lettered eggs falling, and everyone below with a net. Whoever solved the
+  // word leaps for the eggs.
+  const net = `<svg class="net" viewBox="0 0 40 70"><line x1="20" y1="28" x2="20" y2="68" stroke="#8d5a3b" stroke-width="5" stroke-linecap="round"/><path d="M4 8 Q20 40 36 8 Z" fill="#ffffffaa" stroke="#1b1638" stroke-width="3"/><ellipse cx="20" cy="8" rx="16" ry="6" fill="none" stroke="#1b1638" stroke-width="4"/></svg>`;
+  function eggScene(v, p, esc) {
+    const rv = p.reveal;
+    const others = castCrowd(v).filter((c) => !c.bench).slice(0, 7);
+    return `<div class="evm-eggs ${rv ? `got-${rv.side || 'none'}` : ''}">
+      <div class="bird">🐦</div>
+      <div class="eggrow" data-n="${p.n}">${[...(rv ? rv.word : p.letters)].map((c, i) => `<span class="egg" style="animation-delay:${i * 0.12}s">${c}</span>`).join('')}</div>
+      <div class="ground">
+        <div class="netter one">${net}${mike(64)}<b>${p.eggs.one} 🥚</b></div>
+        <div class="netters">${others.map((c) => `<div class="netter crowd">${crowd(c.avatar, 34)}${net}</div>`).join('')}<b>${p.eggs.crowd} 🥚</b></div>
+      </div>
+      <div class="eggnote">${rv ? (rv.side === 'one' ? `${esc(oneName(v))} swipes them all!` : rv.side === 'crowd' ? `${esc(rv.name)} got it. The crowd nets the eggs!` : `Splat. It was ${rv.word}.`) : `Word ${p.n} of ${p.total}`}</div>
+    </div>`;
+  }
+
+  // ----- Shark Attack -----
+  // Latest positions: from the state when a round starts or a screen reloads, then from the stream.
+  let sea = { n: null };
+  function seaNow(r) {
+    if (sea.n !== r.n) sea = { n: r.n, ...(r.sea || { s: 0, pos: {}, caught: [] }) };
+    return sea;
+  }
+  // One ocean: Mike as one giant shark on the left, every swimmer in the same water. How far
+  // right a swimmer is shows the gap back to the shark. Built once, then moved, so they glide.
+  function paintSea(el, r, v) {
+    const p = r.pub;
+    const s = seaNow(r);
+    const key = `sea:${r.n}:${p.swimmers.map((w) => w.id).join()}`;
+    if (el.dataset.sea !== key) {
+      el.dataset.sea = key;
+      const rows = Math.max(1, p.swimmers.length);
+      el.innerHTML = `<div class="evm-ocean"><div class="waves"></div><div class="bigshark">${SHARK_MIKE()}</div>${p.swimmers
+        .map((w, i) => {
+          const c = v.cast.find((x) => x.id === w.id) || {};
+          return `<div class="swimr" data-id="${w.id}" style="top:${8 + ((i * 5) % rows) * (74 / rows)}%"><span class="splash">💦</span><div class="body">${crowd(c.avatar, 60)}</div><span class="tag">${w.name.replace(/[<>&]/g, '')}</span><span class="chomp">💥</span></div>`;
+        })
+        .join('')}</div>`;
+    }
+    el.querySelectorAll('.swimr').forEach((d) => {
+      const id = d.dataset.id;
+      const eaten = s.caught.includes(id);
+      const gap = Math.max(0, p.head + (s.pos[id] || 0) - p.speed * s.s);
+      d.style.left = `${eaten ? 16 : 24 + Math.min(1, gap / (p.head * 1.5)) * 66}%`;
+      d.classList.toggle('eaten', eaten);
+    });
+  }
+
+  // ----- Jump Rope -----
+  // When each swing reaches the feet (ms since the game started) and how long a jump hangs then.
+  function swings(p) {
+    const list = [];
+    let at = p.countdown * 1000 + p.base;
+    for (let k = 0; at < p.playSeconds * 1000; k++) {
+      list.push({ at, air: Math.max(p.airMin, p.air - k * 7) });
+      at += Math.max(p.min, p.base * Math.pow(p.decay, k + 1));
+    }
+    return list;
+  }
+  // Everybody stands in a line and the rope sweeps right round them: up behind, over the top,
+  // down in front and under their feet. Two layers (behind and in front of the jumpers) fake the depth.
+  function ropeScene(r, v, who) {
+    const outs = r.outIds || [];
+    const line = v.cast.filter((c) => !c.bench).slice(0, 11);
+    return `<div class="evm-rope3d ${who}" style="--n:${line.length}">
+      <svg class="rope back" viewBox="0 0 1000 400" preserveAspectRatio="none"><path fill="none" stroke="#b3541e" stroke-width="9" stroke-linecap="round"/></svg>
+      <div class="line">${line
+        .map((c) => `<div class="jp ${outs.includes(c.id) ? 'out' : ''} ${v.me && c.id === v.me.id ? 'me' : ''}">${c.one ? mike(120) : crowd(c.avatar, 70)}<span class="tag ${c.one ? 'one' : ''}">${outs.includes(c.id) ? '💥 ' : ''}${c.name.replace(/[<>&]/g, '')}</span></div>`)
+        .join('')}</div>
+      <svg class="rope front" viewBox="0 0 1000 400" preserveAspectRatio="none"><path fill="none" stroke="#ff7b2e" stroke-width="16" stroke-linecap="round"/></svg>
+      <div class="rope-count"></div>
+    </div>`;
+  }
+  // Put the rope where it is at time t, and make everyone still standing hop as it comes under.
+  function swingRope(root, r, t, inAir) {
+    const sw = swings(r.pub);
+    const scene = root.querySelector('.evm-rope3d');
+    if (!scene) return;
+    const next = sw.findIndex((s) => s.at > t);
+    const to = next < 0 ? sw[sw.length - 1].at : sw[next].at;
+    const from = next > 0 ? sw[next - 1].at : to - r.pub.base;
+    const turn = Math.min(1, Math.max(0, (t - from) / (to - from))); // 0 = just went under the feet, 1 = back at the feet
+    const sag = 150 * Math.cos(turn * Math.PI * 2); // + = down at the feet, - = up over the heads
+    const front = turn > 0.5;
+    const d = `M30,225 Q500,${225 + sag * 2} 970,225`;
+    scene.querySelector('.rope.back path').setAttribute('d', d);
+    scene.querySelector('.rope.front path').setAttribute('d', d);
+    scene.querySelector('.rope.back').style.opacity = front ? 0 : 1;
+    scene.querySelector('.rope.front').style.opacity = front ? 1 : 0;
+    const under = turn > 0.84 || turn < 0.1;
+    scene.querySelectorAll('.jp').forEach((j) => j.classList.toggle('up', !j.classList.contains('out') && (j.classList.contains('me') && inAir !== null ? !!inAir : under)));
+    const c = scene.querySelector('.rope-count');
+    if (c) c.textContent = t < r.pub.countdown * 1000 ? `Get ready… ${Math.ceil((r.pub.countdown * 1000 - t) / 1000)}` : next < 0 ? '' : `Swing ${next + 1}`;
+  }
+
   // An on-screen keyboard, so letters can be colored and nobody's phone autocorrects.
   const keyboard = (enter) =>
     `<div class="evm-keys">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
@@ -533,6 +685,61 @@ window.GameViews = window.GameViews || {};
       if (fuse) fuse.style.width = `${Math.max(0, (100 * (endMs - t)) / (endMs - startMs))}%`;
     },
 
+    // Jump Rope: the rope comes round faster and faster; be in the air when it reaches your feet.
+    jump(el, r, t) {
+      const sw = swings(r.pub);
+      L.cleared = L.cleared || 0;
+      if (L.jumpAt === undefined) L.jumpAt = -9999;
+      // Judge every swing that has gone by since the last look.
+      while (L.cleared < sw.length && sw[L.cleared].at <= t) {
+        const s = sw[L.cleared];
+        if (L.jumpAt <= s.at && s.at <= L.jumpAt + s.air) L.cleared++;
+        else return submit(L.cleared, `Tripped after ${L.cleared} jump${L.cleared === 1 ? '' : 's'}!`);
+      }
+      if (L.cleared >= sw.length) return submit(L.cleared, `Unbeatable! ${L.cleared} jumps`);
+      const air = sw[L.cleared].air;
+      paint(el, `jump:${(r.outIds || []).join()}`, `${ropeScene(r, cur.v, 'me')}<button class="evm-actbtn" id="evm-jump">JUMP! <span id="evm-jumps">0</span></button>`, (root) =>
+        onPress(root, '#evm-jump', () => {
+          const at = cur.ctx.now() - cur.v.round.startedAt;
+          if (at > L.jumpAt + air) L.jumpAt = at; // can't jump again until you land
+        }),
+      );
+      el.querySelector('#evm-jumps').textContent = L.cleared;
+      swingRope(el, r, t, t <= L.jumpAt + air);
+    },
+
+    // Shark Attack: alternate the two paddles to swim. Strokes go to the server a few times a second.
+    shark(el, r, t) {
+      const p = r.pub;
+      const me = cur.v.me.id;
+      const isShark = cur.v.side === 'one';
+      const s = seaNow(r);
+      L.c = L.c || 0;
+      const state = !isShark && s.caught.includes(me) ? 'eaten' : isShark || p.swimmers.some((x) => x.id === me) ? 'swim' : 'watch';
+      if (state !== 'swim')
+        return paint(el, state, `<div id="evm-sea"></div><div class="evm-locked"><div class="big">${state === 'eaten' ? '🦈' : '👀'}</div><b>${state === 'eaten' ? 'CHOMP! You got eaten.' : 'Watch from the beach.'}</b><p>${state === 'eaten' ? 'Cheer on whoever is left!' : 'You swim in the next one.'}</p></div>`);
+      paint(el, 'swim', `<div id="evm-sea"></div><p class="center" id="evm-swim-say"></p><div class="evm-paddles"><button class="paddle" data-side="L">◀ LEFT</button><button class="paddle" data-side="R">RIGHT ▶</button></div>`, (root) =>
+        root.querySelectorAll('.paddle').forEach((b) =>
+          b.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (cur.ctx.now() - cur.v.round.startedAt < p.countdown * 1000) return;
+            if (L.last === b.dataset.side) return; // same side twice doesn't count
+            L.last = b.dataset.side;
+            L.c++;
+          }),
+        ),
+      );
+      el.querySelectorAll('.paddle').forEach((b) => b.classList.toggle('next', L.last !== b.dataset.side));
+      const say = el.querySelector('#evm-swim-say');
+      if (say) say.textContent = t < p.countdown * 1000 ? `Get ready… ${Math.ceil((p.countdown * 1000 - t) / 1000)}` : isShark ? 'Left, right, left, right! Eat them all!' : 'Left, right, left, right! SWIM!';
+      const now = Date.now();
+      if (L.c !== L.sentC && now - (L.sentAt || 0) > 150) {
+        L.sentC = L.c;
+        L.sentAt = now;
+        cur.ctx.stream({ type: 'swim', n: r.n, c: L.c });
+      }
+    },
+
     // Hangman: the same word on every phone; count the misses.
     hangman(el, r, t) {
       const p = r.pub;
@@ -643,6 +850,11 @@ window.GameViews = window.GameViews || {};
   // Run the current skill stage. Called on a timer and after every render.
   function tick() {
     if (!cur) return;
+    const seaEl = document.getElementById('evm-sea');
+    if (seaEl && cur.v.round && cur.v.round.sea) paintSea(seaEl, cur.v.round, cur.v);
+    // The TV swings the same rope as the phones.
+    const tvRope = document.getElementById('evm-tvrope');
+    if (tvRope && cur.v.round && cur.v.phase === 'play') swingRope(tvRope, cur.v.round, cur.ctx.now() - cur.v.round.startedAt, null);
     const el = document.getElementById('evm-stage');
     const { v, ctx } = cur;
     if (!el || v.phase !== 'play' || !v.round || v.round.done) return;
@@ -669,7 +881,7 @@ window.GameViews = window.GameViews || {};
     const one = castOne(v);
     const iAmOne = v.side === 'one';
     const me = iAmOne
-      ? `<div class="evm-me">${mike(170)}<div class="sidekick">${river(60)}</div></div><h2>You are ${esc(v.me.name)}</h2><p class="center">Big. Strong. Mustache. With River, your tiny sidekick.</p>`
+      ? `<div class="evm-me">${mike(170)}<div class="sidekick">${river(60)}</div></div><h2>You are ${esc(v.me.name)}</h2><p class="center">Big. Strong. Mustache. With Frankie on your shoulder and River bouncing beside you.</p>`
       : `<div class="evm-me">${crowd(v.me.avatar, 130)}</div><h2>${esc(v.me.name)}</h2><p class="center">Team Everyone. Weak, smelly, and there are a lot of you.</p>`;
     let action;
     if (iAmOne)
@@ -686,6 +898,7 @@ window.GameViews = window.GameViews || {};
     const o = v.round.outcome;
     const head = o.winner === 'draw' ? 'Nobody played!' : o.tie ? `It's a tie! ${esc(sideName(v, o.winner))} ${o.winner === 'one' ? 'gets' : 'get'} the roll.` : `${esc(sideName(v, o.winner))} ${o.winner === 'one' ? 'wins' : 'win'} it!`;
     return `<div class="evm-result ${o.winner}">
+      <div class="confetti">${['🎉', '⭐', '🎊', '✨', '🎉', '⭐', '🎊', '✨'].map((c, i) => `<i style="left:${6 + i * 12.5}%;animation-delay:${(i % 4) * 0.12}s">${c}</i>`).join('')}</div>
       <div class="head">${head}</div>
       <div class="cmp"><div class="one"><small>👑 ${esc(oneName(v))}</small>${esc(o.cmp.one)}</div><div class="crowd"><small>👥 Everyone</small>${esc(o.cmp.crowd)}</div></div>
       ${o.notes.map((n) => `<p class="note">${esc(n)}</p>`).join('')}
@@ -721,11 +934,12 @@ window.GameViews = window.GameViews || {};
         ${v.side === 'one'
           ? `<p>You won 3 in a row. Everyone in the crowd has to say something nice to each other. Don't let them off easy.</p><button class="evm-btn big go" ${sendAttr('player', 'niceDone')}>✅ They were nice. Carry on!</button>`
           : `<p>${esc(oneName(v))} won 3 in a row. Say something nice to someone else in the crowd. Out loud. The game waits until ${esc(oneName(v))} says you were nice enough.</p>`}</div>`;
-    const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
+    const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' && !['rex', 'eggs'].includes(r.game.id) ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
     if (v.phase === 'intro')
       return `${track(v)}${head}<div class="evm-card intro"><div class="huge-ico">${r.game.icon}</div><p>${esc(r.game.goal)}</p><div class="evm-ready">Starts in <span data-until="${r.playAt}"></span></div></div>`;
     if (v.benched && ['intro', 'play'].includes(v.phase))
       return `${track(v)}${head}<div class="evm-locked"><div class="big">🪑</div><b>You're on the bench!</b><p>The crowd lost in the Danger Zone and you got picked. Back in ${v.benched === 1 ? 'after this game' : `${v.benched} games`}.</p></div>`;
+    if (v.late) return `${track(v)}${head}<div class="evm-locked"><div class="big">👋</div><b>You're in, ${esc(v.me.name)}!</b><p>This game is already going. Watch the TV, you play in the next one.</p></div>`;
     if (v.phase === 'play') return `${head}${(r.done || Lc.sent) && !(r.game.id === 'fool' && r.stage === 2) ? lockedIn(v, ctx) : simpleStage(v, ctx)}`;
     if (v.phase === 'result') {
       const o = r.outcome;
@@ -759,6 +973,24 @@ window.GameViews = window.GameViews || {};
         return `<div class="evm-q">${esc(p.question)}</div>`;
       case 'scramble':
         return `<div class="evm-q"><small>Unscramble it</small><span class="evm-letters">${esc(p.letters).split('').join(' ')}</span></div>`;
+      case 'rex': {
+        const rv = p.reveal;
+        return `${chase(p)}${
+          rv
+            ? `<div class="evm-q">${esc(p.question)} = ${rv.answer}<small>${rv.side === 'one' ? `🦖 ${name} got it first. The T. rex closes in!` : rv.side === 'crowd' ? `🚙 ${esc(rv.name)} got it first. The jeep pulls away!` : 'Nobody got it in time.'}</small></div>`
+            : p.question
+              ? `<div class="evm-q"><small>Question ${p.q} of ${p.total} · <span data-until="${p.qEndsAt}"></span></small><span class="evm-math">${esc(p.question)}</span></div><div class="evm-opts tvopts">${p.options.map((o) => `<div class="evm-opt">${o}</div>`).join('')}</div>`
+              : ''
+        }<p class="center">First right answer moves. A wrong answer locks you out of that question.</p>`;
+      }
+      case 'eggs':
+        return `${eggScene(v, p, esc)}<p class="center">Unscramble the eggs on your phone. First to solve it grabs them all.${p.qEndsAt ? ` Smashes in <span data-until="${p.qEndsAt}"></span>` : ''}</p>`;
+      case 'shark':
+        return `<div id="evm-sea"></div><p class="center">🦈 ${name} is the shark. Swimmers: tap LEFT, RIGHT, LEFT, RIGHT on your phone to get away!</p>`;
+      case 'jump': {
+        const outs = v.round.outIds || [];
+        return `<div id="evm-tvrope">${ropeScene(v.round, v, 'tv')}</div><p class="center">Tap JUMP on your phone as the rope comes down to your feet. It keeps getting faster! ${v.cast.length - outs.length} still standing.</p>`;
+      }
       case 'feud':
         return `<div class="evm-q"><small>We asked 100 people</small>${esc(p.question)}</div><p class="center">Type one answer. The more popular it is, the more points.</p>`;
       case 'survey':
@@ -795,9 +1027,9 @@ window.GameViews = window.GameViews || {};
       return `<div class="evm-nice"><div class="big">🥰</div><h2>Time out! ${esc(oneName(v))} won 3 in a row.</h2>
         <p>Everyone in the crowd has to say something nice to each other. Out loud.</p>
         <p class="small">The game doesn't go on until ${esc(oneName(v))} taps the button on their phone to confirm you did.</p></div>`;
-    const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
+    const head = `<div class="evm-ghead"><span class="gi">${r.game.icon}</span><b>${esc(r.game.name)}</b>${v.phase === 'play' && !['rex', 'eggs'].includes(r.game.id) ? `<span class="timer" data-until="${r.endsAt}"></span>` : ''}</div>`;
     if (v.phase === 'intro') return `${head}<div class="evm-card intro"><div class="huge-ico">${r.game.icon}</div><p>${esc(r.game.goal)}</p><div class="evm-ready">Starts in <span data-until="${r.playAt}"></span></div></div>`;
-    if (v.phase === 'play') return `${head}<div class="evm-card">${tvPrompt(v, ctx)}${['sketch'].includes(r.game.id) ? '' : `<div class="evm-in">${r.oneUp ? `${r.oneIn ? '👑 ✅' : '👑 …'} &nbsp; ` : ''}${r.of - (r.oneUp ? 1 : 0) > 0 ? `👥 ${r.in - (r.oneIn ? 1 : 0)} of ${r.of - (r.oneUp ? 1 : 0)} in` : ''}</div>`}</div>`;
+    if (v.phase === 'play') return `${ctx.now() - r.startedAt < 1400 ? '<div class="evm-splash">START!</div>' : ''}${head}<div class="evm-card">${tvPrompt(v, ctx)}${['sketch', 'shark', 'jump', 'rex', 'eggs'].includes(r.game.id) ? '' : `<div class="evm-in">${r.oneUp ? `${r.oneIn ? '👑 ✅' : '👑 …'} &nbsp; ` : ''}${r.of - (r.oneUp ? 1 : 0) > 0 ? `👥 ${r.in - (r.oneIn ? 1 : 0)} of ${r.of - (r.oneUp ? 1 : 0)} in` : ''}</div>`}</div>`;
     if (v.phase === 'result') {
       const o = r.outcome;
       return `${head}${resultCard(v, ctx)}${o.roller ? `<div class="evm-rolling">🎲 ${esc(o.roller.name)}, ${o.bonus ? 'roll again' : 'roll the dice'}! <span data-until="${r.rollAt}"></span></div>` : `<div class="evm-rolling">Nobody moves. Next game in <span data-until="${r.nextAt}"></span></div>`}`;
@@ -821,7 +1053,7 @@ window.GameViews = window.GameViews || {};
   function tv(v, ctx) {
     const { esc, state } = ctx;
     const host = ctx.role === 'host';
-    const join = `<div class="evm-join"><img src="/qr/${esc(state.code)}.svg" alt=""><div><small>Join on your phone</small><b>${esc(location.host)}</b><small>code</small><strong>${esc(state.code)}</strong></div></div>`;
+    const join = `<div class="evm-join"><img src="/qr/${esc(state.code)}.svg" alt=""><div><small>Join any time on your phone</small><b>${esc(location.host)}</b><small>code</small><strong>${esc(state.code)}</strong></div></div>`;
     // Full screen is for the big screen (host TV or an extra TV); hidden where the browser can't do it.
     const fsBtn = canFullscreen() ? `<button class="evm-gear evm-fs" data-evm-fullscreen title="Full screen">⛶</button>` : '';
     const gearBtn = `${fsBtn}${host ? `<button class="evm-gear" data-local="evm" data-gear="1" title="Game controls">⚙️</button>` : ''}`;
@@ -845,7 +1077,8 @@ window.GameViews = window.GameViews || {};
         <div class="evm-mapwrap">${board(v)}<div class="evm-overlay">${moveCard(v, ctx)}<p class="center">${v.round.move.finished ? '' : v.round.move.again ? 'Bonus roll coming up…' : 'Next game in'} <span data-until="${v.round.nextAt}"></span></p></div></div>
         ${gear && host ? hostPanel(v, ctx) : ''}
       </section>`;
-    return `<section class="evm-tv">${gearBtn}
+    const action = v.phase === 'play' && ['jump', 'shark', 'eggs', 'rex'].includes(v.round.game.id);
+    return `<section class="evm-tv ${action ? 'action' : ''}">${gearBtn}
       <header>${logo(v, true)}${track(v)}${join}</header>
       <div class="evm-main">
         <div class="evm-right">${v.danger && ['intro', 'play'].includes(v.phase) ? '<div class="evm-danger">☠️ Danger Zone! If the crowd loses this one, somebody gets benched.</div>' : ''}${tvPanel(v, ctx)}</div>
@@ -894,6 +1127,10 @@ window.GameViews = window.GameViews || {};
       tick();
     },
     onStream(msg) {
+      if (msg.type === 'swim') {
+        sea = { n: msg.n, s: msg.s, pos: msg.pos, caught: msg.caught };
+        return;
+      }
       if (!canvas || msg.n !== canvasN) return;
       if (msg.type === 'sync') {
         wipe();

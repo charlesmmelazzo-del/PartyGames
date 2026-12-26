@@ -386,6 +386,106 @@ const MINI = {
 };
 
 
+// ----- T. Rex Chase: ten math problems, one at a time -----
+
+const REX_QUESTION_MS = 9000; // nobody gets it in time: nobody moves
+const REX_REVEAL_MS = 1700;
+
+// Mental math that gets a little harder as the chase goes on.
+function mathProblem(n, random) {
+  const rnd = (lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
+  let text;
+  let answer;
+  const kind = n < 3 ? rnd(0, 1) : rnd(0, 4);
+  if (kind === 0) {
+    const a = rnd(12, 60 + n * 6);
+    const b = rnd(8, 40 + n * 4);
+    [text, answer] = [`${a} + ${b}`, a + b];
+  } else if (kind === 1) {
+    const a = rnd(3, 9 + Math.min(3, Math.floor(n / 3)));
+    const b = rnd(3, 12);
+    [text, answer] = [`${a} × ${b}`, a * b];
+  } else if (kind === 2) {
+    const a = rnd(40, 99 + n * 5);
+    const b = rnd(11, 39);
+    [text, answer] = [`${a} − ${b}`, a - b];
+  } else if (kind === 3) {
+    const b = rnd(3, 12);
+    const q = rnd(3, 12);
+    [text, answer] = [`${b * q} ÷ ${b}`, q];
+  } else {
+    const a = rnd(3, 9);
+    const b = rnd(3, 9);
+    const c = rnd(4, 20);
+    [text, answer] = [`${a} × ${b} + ${c}`, a * b + c];
+  }
+  const options = new Set([answer]);
+  for (const d of shuffle([1, -1, 2, -2, 10, -10, 3, -3], random)) if (options.size < 4 && answer + d > 0) options.add(answer + d);
+  const list = shuffle([...options], random);
+  return { text, options: list, correct: list.indexOf(answer) };
+}
+
+// ctx = { state, api }. Puts the next problem up, or ends the chase.
+function rexAsk(r, ctx) {
+  const { pub } = r;
+  const { rex } = r.secret;
+  if (pub.gap <= 0 || rex.asked >= pub.total) return stageDone(ctx.state, ctx.api);
+  const prob = mathProblem(rex.asked, ctx.api.random);
+  rex.asked++;
+  r.secret.correct = prob.correct;
+  Object.assign(pub, { q: rex.asked, question: prob.text, options: prob.options, qEndsAt: now() + REX_QUESTION_MS, reveal: null, locked: [] });
+  const q = rex.asked;
+  ctx.api.schedule(REX_QUESTION_MS, () => ctx.state.round === r && ctx.state.phase === 'play' && pub.q === q && !pub.reveal && rexClose(r, ctx, null, null));
+}
+
+// Somebody got it (side 'one' or 'crowd'), or time ran out (side null).
+function rexClose(r, ctx, side, player) {
+  const { pub } = r;
+  const { rex } = r.secret;
+  if (side) rex.score[side]++;
+  if (side === 'one') pub.gap--;
+  if (side === 'crowd') {
+    pub.gap++;
+    rex.heroes[player.id] = (rex.heroes[player.id] || 0) + 1;
+  }
+  pub.reveal = { side, name: player ? player.name : null, answer: pub.options[r.secret.correct] };
+  pub.qEndsAt = null;
+  const q = pub.q;
+  ctx.api.schedule(REX_REVEAL_MS, () => ctx.state.round === r && ctx.state.phase === 'play' && pub.q === q && rexAsk(r, ctx));
+}
+
+// ----- Egg Scramble: five scrambled words, one at a time -----
+
+const EGG_WORD_MS = 25000; // nobody solves it: the eggs smash
+const EGG_REVEAL_MS = 2600;
+
+function eggsDrop(r, ctx) {
+  const { pub } = r;
+  const { eggs } = r.secret;
+  if (eggs.asked >= pub.total) return stageDone(ctx.state, ctx.api);
+  const word = fresh(ctx.api, 'scramble', DATA.SCRAMBLE_WORDS);
+  let letters = word.split('');
+  for (let i = 0; i < 20 && letters.join('') === word; i++) shuffle(letters, ctx.api.random);
+  if (letters.join('') === word) letters.reverse();
+  eggs.asked++;
+  r.secret.word = word;
+  Object.assign(pub, { n: eggs.asked, letters: letters.join('').toUpperCase(), qEndsAt: now() + EGG_WORD_MS, reveal: null });
+  const n = eggs.asked;
+  ctx.api.schedule(EGG_WORD_MS, () => ctx.state.round === r && ctx.state.phase === 'play' && pub.n === n && !pub.reveal && eggsClose(r, ctx, null, null));
+}
+
+// Someone solved it (their side nets one egg per letter), or time ran out and the eggs smash.
+function eggsClose(r, ctx, side, player) {
+  const { pub } = r;
+  const { eggs } = r.secret;
+  if (side) pub.eggs[side] += r.secret.word.length;
+  if (side === 'crowd') eggs.heroes[player.id] = (eggs.heroes[player.id] || 0) + 1;
+  pub.reveal = { side, name: player ? player.name : null, word: r.secret.word.toUpperCase() };
+  pub.qEndsAt = null;
+  const n = pub.n;
+  ctx.api.schedule(EGG_REVEAL_MS, () => ctx.state.round === r && ctx.state.phase === 'play' && pub.n === n && eggsDrop(r, ctx));
+}
+
 // Survey questions with ranked answers, from the ProtoQA dataset (CC BY 4.0, https://github.com/iesl/protoqa-data).
 const SURVEYS = require('../data/evm-surveys.json');
 
@@ -673,6 +773,128 @@ Object.assign(MINI, {
     }),
   },
 
+  jump: {
+    name: 'Jump Rope',
+    icon: '🤸',
+    seconds: 49,
+    goal: "The rope swings faster and faster. Tap JUMP as it reaches your feet. Miss once and you're out. {one} has to outlast the middle of the crowd.",
+    // Every phone and the TV swing the same rope from these numbers: the gap between swings
+    // starts at `base` ms and shrinks by `decay` each swing down to `min`; the hang time of a
+    // jump shrinks too, so the timing gets tighter as it speeds up.
+    setup: () => ({ pub: { countdown: 3, base: 1300, decay: 0.93, min: 400, air: 420, airMin: 230, playSeconds: 45 } }),
+    parse: (p) => int(p.v, 0, 300, 'Bad score'),
+    resolve(r, one, crowd) {
+      const out = versus({ one, crowd, middle: median, show: (n) => plural(n, 'jump'), crowdLabel: 'middle of the crowd', bestNote: 'Last one standing' });
+      if (crowd.every((e) => one.v > e.v)) out.notes = [`${one.name} was the last one standing!`];
+      return out;
+    },
+  },
+
+  shark: {
+    name: 'Shark Attack',
+    icon: '🦈',
+    seconds: 28,
+    noForfeit: true,
+    goal: "{one} is the shark. Everyone else is a swimmer with a head start. Swim by tapping LEFT, RIGHT, LEFT, RIGHT. If the shark eats every swimmer before time runs out, {one} wins. One survivor and the crowd wins.",
+    // Positions travel over the fast stream (see onStream): strokes per phone, a few times a second.
+    // A swimmer is at `head` + strokes; the shark is at `speed` x strokes, a bit faster per stroke
+    // against a bigger crowd, since it has to run down the fastest of them.
+    setup(api, ctx) {
+      return {
+        pub: { countdown: 3, swimSeconds: 25, head: 60, speed: Math.min(1.5, 1.3 + 0.03 * (ctx.crowd - 1)), swimmers: ctx.players.map((p) => ({ id: p.id, name: p.name })) },
+        sea: { s: 0, pos: Object.fromEntries(ctx.players.map((p) => [p.id, 0])), caught: [] },
+      };
+    },
+    parse() {
+      throw new Error('Just swim!');
+    },
+    resolve(r) {
+      const all = r.pub.swimmers;
+      const safe = all.filter((x) => !r.sea.caught.includes(x.id));
+      return {
+        winner: safe.length ? 'crowd' : 'one',
+        cmp: { one: `Ate ${r.sea.caught.length} of ${all.length}`, crowd: safe.length ? `${plural(safe.length, 'survivor')}` : 'All eaten' },
+        notes: safe.length ? [`Got away: ${safe.map((x) => x.name).join(', ')}`] : ['Nobody made it out of the water.'],
+        best: safe.map((x) => x.id),
+      };
+    },
+  },
+
+  rex: {
+    name: 'T. Rex Chase',
+    icon: '🦖',
+    seconds: 105, // an upper limit: 10 questions, each over as soon as someone gets it
+    noForfeit: true,
+    goal: "{one} is a T. rex chasing the crowd's jeep. 10 quick math problems. If {one} solves one before anyone in the crowd, the T. rex gets closer; if anyone in the crowd is first, the jeep pulls away. Win 7 of the 10 and {one} catches them.",
+    // The T. rex starts 4 steps behind. Each question moves it one step closer or further, so
+    // winning 7 of 10 (or getting 4 ahead at any point) closes the gap. A wrong answer locks
+    // you out of that question, so no guessing.
+    setup(api) {
+      const rex = { asked: 0, score: { one: 0, crowd: 0 }, heroes: {} };
+      return { pub: { total: 10, start: 4, gap: 4, q: 0, question: '', options: [], qEndsAt: null, reveal: null, locked: [], score: rex.score }, secret: { rex, correct: null } };
+    },
+    parse() {
+      throw new Error('Tap an answer');
+    },
+    begin: (r, ctx) => rexAsk(r, ctx),
+    answer(r, player, role, payload, ctx) {
+      const { pub } = r;
+      if (pub.reveal || !pub.question) return;
+      if (pub.locked.includes(player.id)) throw new Error('Locked out of this one');
+      if (int(payload.v, 0, 3) !== r.secret.correct) {
+        pub.locked = [...pub.locked, player.id];
+        return;
+      }
+      rexClose(r, ctx, role, player);
+    },
+    resolve(r) {
+      const { rex } = r.secret;
+      const caught = r.pub.gap <= 0;
+      const top = Math.max(0, ...Object.values(rex.heroes));
+      return {
+        winner: caught ? 'one' : 'crowd',
+        cmp: { one: `Fastest on ${rex.score.one} of ${rex.asked}`, crowd: `Fastest on ${rex.score.crowd} of ${rex.asked}` },
+        notes: [caught ? 'CHOMP. The T. rex caught the jeep!' : `The jeep got away, ${plural(r.pub.gap, 'step')} ahead.`],
+        best: Object.keys(rex.heroes).filter((id) => rex.heroes[id] === top),
+      };
+    },
+  },
+
+  eggs: {
+    name: 'Egg Scramble',
+    icon: '🥚',
+    seconds: 150, // an upper limit: 5 words, each over as soon as someone solves it
+    noForfeit: true,
+    goal: "A bird drops eggs with letters on them. Unscramble the word! If anyone in the crowd solves it first, the crowd nets the eggs. If {one} is first, {one} swipes them all. 5 words; most eggs wins.",
+    setup() {
+      const eggs = { asked: 0, heroes: {} };
+      return { pub: { total: 5, n: 0, letters: '', qEndsAt: null, reveal: null, eggs: { one: 0, crowd: 0 } }, secret: { eggs, word: null } };
+    },
+    parse() {
+      throw new Error('Type the word');
+    },
+    begin: (r, ctx) => eggsDrop(r, ctx),
+    answer(r, player, role, payload, ctx) {
+      const { pub } = r;
+      if (pub.reveal || !pub.letters) return;
+      const text = String(payload.text ?? payload.v ?? '').toLowerCase().replace(/[^a-z]/g, '');
+      if (!text) throw new Error('Type the word');
+      if (text !== r.secret.word) throw new Error('Not it. Keep trying!');
+      eggsClose(r, ctx, role, player);
+    },
+    resolve(r) {
+      const { one, crowd } = r.pub.eggs;
+      const heroes = r.secret.eggs.heroes;
+      const top = Math.max(0, ...Object.values(heroes));
+      return {
+        winner: one > crowd ? 'one' : crowd > one ? 'crowd' : 'draw',
+        cmp: { one: plural(one, 'egg'), crowd: plural(crowd, 'egg') },
+        notes: [],
+        best: Object.keys(heroes).filter((id) => heroes[id] === top),
+      };
+    },
+  },
+
   never: {
     name: 'Never Have I Ever',
     icon: '🙈',
@@ -747,8 +969,10 @@ function makeBoard(length, random) {
 const byId = (api, id) => api.players.find((p) => p.id === id) || null;
 const theOne = (state, api) => (state.oneId ? byId(api, state.oneId) : null);
 const crowdOf = (state, api) => api.players.filter((p) => p.id !== state.oneId);
-// The crowd members playing right now: online and not sitting on the bench.
-const crowdOnline = (state, api) => crowdOf(state, api).filter((p) => p.connected && !(state.bench && state.bench[p.id]));
+// The crowd members playing right now: online, not sitting on the bench, and not someone who
+// walked in halfway through the current game (they jump in on the next one).
+const isLate = (state, p) => !!(state.round && state.round.late && state.round.late[p.id]);
+const crowdOnline = (state, api) => crowdOf(state, api).filter((p) => p.connected && !(state.bench && state.bench[p.id]) && !isLate(state, p));
 const other = (side) => (side === 'one' ? 'crowd' : 'one');
 
 function newRace(state, api) {
@@ -797,7 +1021,7 @@ function startRound(state, api, gameId) {
   const made = def.setup(api, { crowd: online.length, players: online });
   state.roundNo++;
   state.lastGame = id;
-  state.round = { n: state.roundNo, game: id, pub: made.pub || {}, secret: made.secret || {}, entries: {}, stage: 1, drawerId: made.drawerId || null, segments: [], playAt: now() + INTRO_MS, startedAt: null, endsAt: null, outcome: null, move: null, rollAt: null, nextAt: null };
+  state.round = { n: state.roundNo, game: id, pub: made.pub || {}, secret: made.secret || {}, entries: {}, late: {}, stage: 1, drawerId: made.drawerId || null, segments: [], sea: made.sea || null, playAt: now() + INTRO_MS, startedAt: null, endsAt: null, outcome: null, move: null, rollAt: null, nextAt: null };
   state.phase = 'intro';
   later(state, api, INTRO_MS, 'intro', () => beginPlay(state, api));
 }
@@ -811,8 +1035,10 @@ function runClock(state, api, seconds) {
 }
 
 function beginPlay(state, api) {
+  const def = MINI[state.round.game];
   state.phase = 'play';
-  runClock(state, api, MINI[state.round.game].seconds);
+  runClock(state, api, def.seconds);
+  if (def.begin) def.begin(state.round, { state, api }); // games that run themselves question by question
 }
 
 // Who is expected to send something in right now.
@@ -846,6 +1072,8 @@ function addEntry(state, player, payload, api) {
   if (state.phase !== 'play') throw new Error('Too late');
   if (player.id === r.drawerId) throw new Error("You're drawing!");
   if (state.bench[player.id]) throw new Error("You're on the bench");
+  if (isLate(state, player)) throw new Error("You're in the next game");
+  if (def.answer) return def.answer(r, player, player.id === state.oneId ? 'one' : 'crowd', payload || {}, { state, api });
   const role = player.id === state.oneId ? 'one' : 'crowd';
   if (def.stages === 2 && (r.stage === 1) === (role === 'one')) throw new Error(r.stage === 1 ? 'Hang on, the crowd goes first' : "It's out of your hands now");
   if (r.entries[player.id]) return; // one entry each; a repeat tap changes nothing
@@ -1006,6 +1234,7 @@ module.exports = {
   mini: MINI,
   special: SPECIAL,
   makeBoard,
+  internals: { rexAsk, mathProblem, eggsDrop },
   timing: { INTRO_MS, ROLL_MS, MOVED_MS, DRAW_MS, GRACE_MS },
 
   init(api) {
@@ -1015,8 +1244,26 @@ module.exports = {
   },
 
   // Pen strokes for Draw It travel here instead of through a full update of every screen.
-  onStream(state, msg, viewer) {
+  onStream(state, msg, viewer, api) {
     const r = state.round;
+    // Shark Attack: a phone reports its stroke count; everyone gets the new positions back.
+    if (r && r.sea) {
+      if (msg.type !== 'swim' || state.phase !== 'play' || !viewer.player || msg.n !== r.n) return null;
+      const { sea, pub } = r;
+      const id = viewer.player.id;
+      const swimTime = (now() - r.startedAt) / 1000 - pub.countdown;
+      const strokes = Math.max(0, Math.min(Math.floor(Number(msg.c)) || 0, Math.floor(swimTime * 22) + 6)); // nobody taps faster than this
+      if (id === state.oneId) sea.s = Math.max(sea.s, strokes);
+      else if (id in sea.pos && !sea.caught.includes(id)) sea.pos[id] = Math.max(sea.pos[id], strokes);
+      else return null;
+      for (const sid of Object.keys(sea.pos)) if (!sea.caught.includes(sid) && pub.speed * sea.s >= pub.head + sea.pos[sid]) sea.caught.push(sid);
+      if (sea.caught.length === Object.keys(sea.pos).length && !sea.over) {
+        sea.over = true; // the shark got everyone: stop the clock
+        api.schedule(0, () => state.round === r && state.phase === 'play' && stageDone(state, api));
+      }
+      const update = { type: 'swim', n: r.n, s: sea.s, pos: sea.pos, caught: sea.caught };
+      return { broadcast: update, reply: update };
+    }
     if (!r || !r.drawerId) return null;
     if (msg.type === 'sync') return { reply: { type: 'sync', n: r.n, segments: r.segments } };
     if (msg.type !== 'seg' || state.phase !== 'play' || !viewer.player || viewer.player.id !== r.drawerId || msg.n !== r.n) return null;
@@ -1029,7 +1276,11 @@ module.exports = {
   },
 
   onPlayerJoined(state, player, api) {
-    if (state.phase === 'waiting') startRound(state, api);
+    if (state.phase === 'waiting') return startRound(state, api);
+    // Anyone can join the crowd at any point. Someone who arrives while a game is being played
+    // (or just after) watches that one and plays from the next, so a half-finished entry never
+    // drags the crowd down and nobody waits on them.
+    if (state.round && ['play', 'result', 'moved'].includes(state.phase)) state.round.late[player.id] = true;
   },
 
   onPlayerRemoved(state, player, api) {
@@ -1150,6 +1401,7 @@ module.exports = {
       board: state.board && state.board.map((sq, i) => (state.seen && state.seen[i] ? sq : { kind: 'hidden', name: '?', icon: '?' })),
       danger: !!state.danger,
       benched: me && state.bench && state.bench[me.id] ? state.bench[me.id] : 0,
+      late: !!(me && isLate(state, me) && state.phase === 'play'),
       pos: state.pos,
       wins: state.wins,
       winner: state.winner,
@@ -1191,6 +1443,9 @@ module.exports = {
       of: waiting.length,
       oneIn: !!(one && r.entries[one.id]),
       oneUp: waiting.some((p) => p.id === state.oneId),
+      // Jump Rope: who has tripped so far, so the TV can show who is still standing.
+      outIds: r.game === 'jump' ? Object.keys(r.entries) : undefined,
+      sea: r.sea ? { s: r.sea.s, pos: r.sea.pos, caught: r.sea.caught } : undefined,
     };
     if (r.outcome && state.phase !== 'intro' && state.phase !== 'play') {
       const roller = r.outcome.rollerId && byId(api, r.outcome.rollerId);
