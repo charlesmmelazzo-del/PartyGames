@@ -250,6 +250,76 @@ window.GameViews = window.GameViews || {};
     return `<svg class="evm-char evm-crowdie ${kind}" viewBox="0 0 100 148" width="${size}" height="${(size * 148) / 100}">${BODIES[kind](skin, av.g === 'girl')}</svg>`;
   }
 
+  // ----- sprites for the big-screen action scenes (drawn here, animated by evm-stage.js) -----
+  const MUSTACHE = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${blob('M0 0 Q-19 -5 -31 5 Q-39 11 -35 -1 Q-43 13 -31 15 Q-13 15 0 6 Q13 15 31 15 Q43 13 35 -1 Q39 11 31 5 Q19 -5 0 0 Z', '#3b2412', { sw: 3, dx: 2, dy: 2 })}</g>`;
+
+  // Mike as a shark (facing right): still the headband, still the mustache, Frankie on the fin.
+  function sharkMike() {
+    const c = '#7f93ad';
+    return `<svg viewBox="-20 -30 340 230">
+      ${blob('M22 95 L-14 40 Q22 62 44 92 Q24 120 -12 152 Z', c)}
+      ${blob('M112 44 Q128 -6 178 2 Q156 26 166 46 Z', c)}
+      ${blob('M18 95 Q80 22 200 38 Q276 52 304 98 Q270 138 200 146 Q90 160 18 95 Z', c, { dx: 6, dy: 6, extra: '<path d="M30 110 Q120 150 210 142 Q270 134 300 104 L300 170 L20 170 Z" fill="#f2f6fb"/>' })}
+      ${blob('M150 128 Q150 168 118 176 Q124 150 122 132 Z', dark(c, 0.15), { sw: 3 })}
+      ${line('M168 72 q-6 14 0 28 M180 72 q-6 14 0 28 M192 74 q-6 13 0 26', 3, dark(c, 0.45))}
+      ${blob('M214 112 Q258 122 298 102 Q272 142 226 138 Z', '#7a1f33', { sw: 3, dx: 0, dy: 0 })}
+      <path d="M222 114 l6 10 6 -9 6 10 6 -9 6 10 6 -10 6 9 6 -10 6 8 6 -10 2 8" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+      ${blob('M196 44 Q236 40 272 62 L268 74 Q232 54 194 58 Z', '#2ec4b6', { sw: 3 })}
+      ${blob('M196 50 l-20 -8 4 10 -10 4 z', '#2ec4b6', { sw: 3, dx: 1, dy: 1 })}
+      ${line('M226 66 l22 8', 6, '#3b2412')}${eye(240, 84, 9, { lx: 2, ly: 1, lid: 0.3, skin: c })}
+      ${MUSTACHE(266, 98, 0.8)}
+      ${frankie(140, 6, 0.95)}
+    </svg>`;
+  }
+
+  // Mike as a T. rex (facing left).
+  function rexMike() {
+    const c = '#5fb76b';
+    return `<svg viewBox="-10 -30 290 290">
+      ${blob('M176 158 Q246 150 272 104 Q262 186 186 204 Z', c)}
+      ${blob(rrect(118, 186, 30, 52, 10), c)}${blob(rrect(154, 190, 28, 48, 10), dark(c, 0.12))}
+      ${blob('M100 232 h50 q6 0 6 8 v6 h-62 q0 -14 6 -14 Z', c, { sw: 3 })}${blob('M140 234 h46 q6 0 6 8 v4 h-58 q0 -12 6 -12 Z', dark(c, 0.12), { sw: 3 })}
+      ${blob(circ(146, 148, 60, 54), c, { dx: 6, dy: 5, extra: '<ellipse cx="120" cy="170" rx="40" ry="34" fill="#e7f5c9"/>' })}
+      ${blob('M92 92 Q118 110 108 160 L160 112 Q140 70 118 62 Z', c)}
+      ${blob('M16 66 Q26 22 92 26 Q138 30 134 80 Q130 106 100 108 L28 108 Q8 96 16 66 Z', c, { dx: 5, dy: 4 })}
+      ${blob('M32 112 L106 112 Q112 138 86 140 L46 138 Q28 130 32 112 Z', dark(c, 0.1), { sw: 3 })}
+      <path d="M30 108 l5 9 5 -9 5 9 5 -9 5 9 5 -9 5 9 5 -9 5 9 5 -9 5 9 5 -9 5 9 5 -9" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+      ${limb('M102 150 q-16 2 -22 14', c, 7)}${limb('M112 162 q-14 4 -18 16', dark(c, 0.12), 6)}
+      ${blob('M34 34 Q84 20 132 44 L132 58 Q84 34 30 48 Z', '#2ec4b6', { sw: 3 })}
+      ${blob('M132 48 l20 -8 -3 11 11 4 z', '#2ec4b6', { sw: 3, dx: 1, dy: 1 })}
+      ${line('M40 56 l24 6', 6, '#3b2412')}${eye(54, 72, 10, { lx: -2, ly: 1, lid: 0.3, skin: c })}
+      <circle cx="22" cy="78" r="2.5" fill="${INK}"/>
+      ${MUSTACHE(52, 98, 0.85)}
+      ${frankie(150, 78, 1.1)}
+    </svg>`;
+  }
+
+  // The crowd's getaway jeep (facing left), with three terrified passengers.
+  function jeep() {
+    const head = (x, skin) => `${blob(circ(x, 40, 17), skin, { sw: 3 })}${eye(x - 6, 38, 5, { lx: 2 })}${eye(x + 6, 38, 5, { lx: 2 })}<ellipse cx="${x}" cy="50" rx="4" ry="5" fill="#7a2338" stroke="${INK}" stroke-width="2"/>`;
+    return `<svg viewBox="0 0 260 170">
+      ${head(92, SKIN[0])}${head(132, SKIN[3])}${head(172, SKIN[1])}
+      ${blob('M24 78 L60 54 H210 Q236 54 240 84 V124 H18 V96 Q18 82 24 78 Z', '#ff8a3d', { dx: 6, dy: 5 })}
+      ${blob('M66 60 H112 V84 H44 Z', '#bfe9ff', { sw: 3, dx: 2, dy: 2 })}
+      ${blob(rrect(8, 108, 244, 16, 6), '#5c5f7a', { sw: 3 })}
+      ${blob(circ(26, 96, 7), '#fff3a6', { sw: 3, dx: 1, dy: 1 })}
+      ${blob(circ(70, 132, 28), '#2b2d42')}${blob(circ(70, 132, 12), '#d9d9e3', { sw: 3 })}
+      ${blob(circ(194, 132, 28), '#2b2d42')}${blob(circ(194, 132, 12), '#d9d9e3', { sw: 3 })}
+    </svg>`;
+  }
+
+  function bird() {
+    return `<svg viewBox="0 0 140 110">
+      ${blob('M96 60 l34 -14 -8 26 Z', '#2f7fd6', { sw: 3 })}
+      ${blob(circ(64, 58, 40, 34), '#4aa8ff', { dx: 5, dy: 4, extra: '<ellipse cx="54" cy="74" rx="26" ry="18" fill="#dff1ff"/>' })}
+      <g>${blob('M58 50 Q84 8 110 24 Q96 40 84 62 Z', '#2f7fd6', { sw: 3 })}</g>
+      ${blob('M26 52 L2 60 L26 68 Z', '#ffb703', { sw: 3, dx: 1, dy: 1 })}
+      ${eye(40, 48, 9, { lx: -2 })}
+    </svg>`;
+  }
+  const eggArt = () => `<svg viewBox="0 0 100 124">${blob('M50 6 Q88 40 88 80 Q88 116 50 118 Q12 116 12 80 Q12 40 50 6 Z', '#fffdf5', { sw: 5, dx: 6, dy: 6 })}</svg>`;
+  const netArt = () => `<svg viewBox="0 0 60 150"><line x1="30" y1="46" x2="30" y2="146" stroke="${INK}" stroke-width="11" stroke-linecap="round"/><line x1="30" y1="46" x2="30" y2="146" stroke="#b07a45" stroke-width="6" stroke-linecap="round"/><path d="M6 14 Q30 70 54 14 Z" fill="#ffffffb0" stroke="${INK}" stroke-width="4"/><ellipse cx="30" cy="14" rx="25" ry="9" fill="none" stroke="${INK}" stroke-width="6"/></svg>`;
+
   // Mike in costume: some other creature, still wearing his headband and mustache.
   // (x, y) is where the face sits on the emoji, in percent.
   function mikeAs(emoji, x, y) {
@@ -1084,6 +1154,10 @@ window.GameViews = window.GameViews || {};
     return `${moveCard(v, ctx)}${track(v)}<p class="center">${r.move.finished ? '' : r.move.again ? 'Bonus roll coming up…' : 'Next game in'} <span data-until="${r.nextAt}"></span></p>`;
   }
 
+  // The animated big-screen scenes (Phaser, in evm-stage.js). False until the engine has loaded,
+  // and on phones, where the plain scenes are used instead.
+  const stageOn = () => !!(window.EvmStage && window.EvmStage.ok());
+
   // ---------- big screen ----------
 
   // What the room looks at while phones are busy.
@@ -1105,7 +1179,7 @@ window.GameViews = window.GameViews || {};
         return `<div class="evm-q"><small>Unscramble it</small><span class="evm-letters">${esc(p.letters).split('').join(' ')}</span></div>`;
       case 'rex': {
         const rv = p.reveal;
-        return `${chase(p)}${
+        return `${stageOn() ? '<div id="evm-phaser" class="half"></div>' : chase(p)}${
           rv
             ? `<div class="evm-q">${esc(p.question)} = ${rv.answer}<small>${rv.side === 'one' ? `🦖 ${name} got it first. The T. rex closes in!` : rv.side === 'crowd' ? `🚙 ${esc(rv.name)} got it first. The jeep pulls away!` : 'Nobody got it in time.'}</small></div>`
             : p.question
@@ -1114,11 +1188,14 @@ window.GameViews = window.GameViews || {};
         }<p class="center">First right answer moves. A wrong answer locks you out of that question.</p>`;
       }
       case 'eggs':
+        if (stageOn()) return `<div id="evm-phaser"></div><p class="center">${p.reveal ? (p.reveal.side === 'one' ? `<b>${name} swipes them all!</b>` : p.reveal.side === 'crowd' ? `<b>${esc(p.reveal.name)} got it. The crowd nets the eggs!</b>` : `<b>Splat. It was ${p.reveal.word}.</b>`) : `Word ${p.n} of ${p.total}. Unscramble the eggs on your phone! Smashes in <span data-until="${p.qEndsAt}"></span>`}</p>`;
         return `${eggScene(v, p, esc)}<p class="center">Unscramble the eggs on your phone. First to solve it grabs them all.${p.qEndsAt ? ` Smashes in <span data-until="${p.qEndsAt}"></span>` : ''}</p>`;
       case 'shark':
+        if (stageOn()) return `<div id="evm-phaser"></div><p class="center">${name} is the shark. Swimmers: tap LEFT, RIGHT, LEFT, RIGHT on your phone to get away!</p>`;
         return `<div id="evm-sea"></div><p class="center">🦈 ${name} is the shark. Swimmers: tap LEFT, RIGHT, LEFT, RIGHT on your phone to get away!</p>`;
       case 'jump': {
         const outs = v.round.outIds || [];
+        if (stageOn()) return `<div id="evm-phaser"></div><p class="center">Tap JUMP on your phone as the rope comes down to your feet. It keeps getting faster! ${v.cast.length - outs.length} still standing.</p>`;
         return `<div id="evm-tvrope">${ropeScene(v.round, v, 'tv')}</div><p class="center">Tap JUMP on your phone as the rope comes down to your feet. It keeps getting faster! ${v.cast.length - outs.length} still standing.</p>`;
       }
       case 'feud':
@@ -1183,6 +1260,7 @@ window.GameViews = window.GameViews || {};
   function tv(v, ctx) {
     const { esc, state } = ctx;
     const host = ctx.role === 'host';
+    if (window.EvmStage) window.EvmStage.preload(); // get the game engine loading while people join
     const join = `<div class="evm-join"><img src="/qr/${esc(state.code)}.svg" alt=""><div><small>Join any time on your phone</small><b>${esc(location.host)}</b><small>code</small><strong>${esc(state.code)}</strong></div></div>`;
     // Full screen is for the big screen (host TV or an extra TV); hidden where the browser can't do it.
     const fsBtn = canFullscreen() ? `<button class="evm-gear evm-fs" data-evm-fullscreen title="Full screen">⛶</button>` : '';
@@ -1232,7 +1310,9 @@ window.GameViews = window.GameViews || {};
   });
 
   window.GameViews.evm = {
-    art: { mike, river, crowd, LOOKS },
+    art: { mike, river, crowd, LOOKS, sharkMike, rexMike, jeep, bird, eggArt, netArt },
+    swings,
+    seaNow,
     local(data, v) {
       if (data.local !== 'evm') return;
       if (data.gear !== undefined) gear = data.gear === '1';
@@ -1253,6 +1333,7 @@ window.GameViews = window.GameViews || {};
     tv: (v, ctx) => tv(v, ctx),
     mounted(v, ctx) {
       cur = { v, ctx };
+      if (window.EvmStage && ctx.role !== 'player') window.EvmStage.mount(document.getElementById('evm-phaser'), v, ctx);
       mountCanvas(v, ctx);
       tick();
     },

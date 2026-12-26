@@ -16,6 +16,7 @@
   "dependencies": {
     "an-array-of-english-words": "^2.0.0",
     "express": "^5.2.1",
+    "phaser": "^3.90.0",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.4"
   },
